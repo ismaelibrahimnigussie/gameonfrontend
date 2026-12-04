@@ -28,6 +28,7 @@ export function useSessionActions(lounge) {
     confirmTransferPlayer: players.confirmTransferPlayer,
     handleEndSession: payment.handleEndSession,
     handlePayPlayerRounds: payment.handlePayPlayerRounds,
+    handlePayUnpaidSession: payment.handlePayUnpaidSession,
     proceedToPlayerPayment: payment.proceedToPlayerPayment,
     confirmEndSessionPayment: payment.confirmEndSessionPayment,
     handleCancelSession: lifecycle.handleCancelSession,

@@ -95,46 +95,76 @@ export default function DetailModal({ d }) {
                 </>
               )}
 
-              <textarea
-                rows={2}
-                placeholder="Game Rule (e.g. Winner stays on)"
-                value={newDetail.game_rule}
-                onChange={e => setNewDetail({ ...newDetail, game_rule: e.target.value })}
-                className="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-3 text-xs focus:border-[#00F0FF]/50 outline-none text-white placeholder-slate-500 resize-none transition-all"
-              />
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <input
-                  type="number"
-                  placeholder="Duration (min)"
-                  value={newDetail.duration_minutes}
-                  onChange={e => setNewDetail({ ...newDetail, duration_minutes: e.target.value })}
-                  className="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-3 text-xs focus:border-[#00F0FF]/50 outline-none text-white placeholder-slate-500 transition-all"
-                />
-                <input
-                  type="number"
-                  placeholder="Extra Time (min)"
-                  value={newDetail.extra_time_minutes}
-                  onChange={e => setNewDetail({ ...newDetail, extra_time_minutes: e.target.value })}
-                  className="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-3 text-xs focus:border-[#00F0FF]/50 outline-none text-white placeholder-slate-500 transition-all"
+              <div className="space-y-1">
+                <label htmlFor="detail-game-rule" className="text-xs font-semibold text-slate-300">
+                  Game Rule
+                </label>
+                <textarea
+                  id="detail-game-rule"
+                  rows={2}
+                  placeholder="e.g. Winner stays on"
+                  value={newDetail.game_rule}
+                  onChange={e => setNewDetail({ ...newDetail, game_rule: e.target.value })}
+                  className="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-3 text-xs focus:border-[#00F0FF]/50 outline-none text-white placeholder-slate-500 resize-none transition-all"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
-                <input
-                  type="number"
-                  placeholder="Main Price (Br)"
-                  value={newDetail.main_price}
-                  onChange={e => setNewDetail({ ...newDetail, main_price: e.target.value })}
-                  className="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-3 text-xs focus:border-[#00F0FF]/50 outline-none text-white placeholder-slate-500 transition-all"
-                />
-                <input
-                  type="number"
-                  placeholder="Extra Price (Br)"
-                  value={newDetail.extra_price}
-                  onChange={e => setNewDetail({ ...newDetail, extra_price: e.target.value })}
-                  className="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-3 text-xs focus:border-[#00F0FF]/50 outline-none text-white placeholder-slate-500 transition-all"
-                />
+                <div className="space-y-1">
+                  <label htmlFor="detail-duration" className="text-xs font-semibold text-slate-300">
+                    Duration (min)
+                  </label>
+                  <input
+                    id="detail-duration"
+                    type="number"
+                    placeholder="Enter duration"
+                    value={newDetail.duration_minutes}
+                    onChange={e => setNewDetail({ ...newDetail, duration_minutes: e.target.value })}
+                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-3 text-xs focus:border-[#00F0FF]/50 outline-none text-white placeholder-slate-500 transition-all"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="detail-extra-time" className="text-xs font-semibold text-slate-300">
+                    Extra Time (min)
+                  </label>
+                  <input
+                    id="detail-extra-time"
+                    type="number"
+                    placeholder="Enter extra time"
+                    value={newDetail.extra_time_minutes}
+                    onChange={e => setNewDetail({ ...newDetail, extra_time_minutes: e.target.value })}
+                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-3 text-xs focus:border-[#00F0FF]/50 outline-none text-white placeholder-slate-500 transition-all"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label htmlFor="detail-main-price" className="text-xs font-semibold text-slate-300">
+                    Main Price (Br)
+                  </label>
+                  <input
+                    id="detail-main-price"
+                    type="number"
+                    placeholder="Enter main price"
+                    value={newDetail.main_price}
+                    onChange={e => setNewDetail({ ...newDetail, main_price: e.target.value })}
+                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-3 text-xs focus:border-[#00F0FF]/50 outline-none text-white placeholder-slate-500 transition-all"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="detail-extra-price" className="text-xs font-semibold text-slate-300">
+                    Extra Price (Br)
+                  </label>
+                  <input
+                    id="detail-extra-price"
+                    type="number"
+                    placeholder="Enter extra price"
+                    value={newDetail.extra_price}
+                    onChange={e => setNewDetail({ ...newDetail, extra_price: e.target.value })}
+                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-3 text-xs focus:border-[#00F0FF]/50 outline-none text-white placeholder-slate-500 transition-all"
+                  />
+                </div>
               </div>
 
               <button

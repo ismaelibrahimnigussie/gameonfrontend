@@ -1,4 +1,5 @@
-import { History, Loader2, X } from 'lucide-react';
+import { useState } from 'react';
+import { History, Loader2, X, ChevronDown, ChevronUp, Plus, CheckCircle2, UserPlus, CreditCard } from 'lucide-react';
 import SearchableDropdown from '../../components/SearchableDropdown';
 
 export default function PlayerProfileModal({ d }) {
@@ -16,211 +17,336 @@ export default function PlayerProfileModal({ d }) {
     proceedToPlayerPayment,
   } = d;
 
+  const [expandedSessionId, setExpandedSessionId] = useState(null);
+
+  const isMultiple = modal.data?.payment_mode === 'multiple';
+  const paymentEntries = modal.data?.payment_entries || [];
+  const totalPrice = paymentEntries.reduce((total, entry) => total + entry.amount, 0);
+
+  const toggleSession = (id) => {
+    setExpandedSessionId(expandedSessionId === id ? null : id);
+  };
+
   return (
     <>
       {modal.type === 'player-profile' && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 z-50 animate-fadeIn">
-          <div className="bg-[#090914] border-t sm:border border-white/15 rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto animate-slideUp">
-            <div className="flex items-center justify-between mb-4">
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 z-50 animate-fadeIn">
+          <div className="bg-[#0b0c16] border-t sm:border border-white/10 rounded-t-3xl sm:rounded-2xl p-4 sm:p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
+            
+            {/* Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-4">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-cyan-300">Player profile</p>
-                <h3 className="mt-1 text-lg font-bold text-white">
+                <p className="text-[10px] font-black uppercase tracking-widest text-cyan-400">Player Profile</p>
+                <h3 className="text-xl font-black text-white tracking-tight">
                   {modal.data?.player?.nickname || modal.data?.player?.username || `Player ${modal.data?.player?.player_id || ''}`}
                 </h3>
               </div>
-              <button onClick={closeModal} className="p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-slate-400 transition-all active:scale-90" aria-label="Close player profile">
+              <button
+                onClick={closeModal}
+                className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition active:scale-95"
+                aria-label="Close"
+              >
                 <X size={18} />
               </button>
             </div>
 
-            {formError && <div className="mb-3 p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl text-xs text-rose-400">{formError}</div>}
+            {/* Error Banner */}
+            {formError && (
+              <div className="mb-4 p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs font-medium text-rose-300">
+                {formError}
+              </div>
+            )}
 
             {playerProfileLoading ? (
-              <div className="flex items-center justify-center gap-2 py-10 text-xs text-slate-400">
-                <Loader2 size={16} className="animate-spin" /> Loading player history...
+              <div className="flex flex-col items-center justify-center gap-3 py-12 text-slate-400">
+                <Loader2 size={24} className="animate-spin text-cyan-400" />
+                <p className="text-xs">Loading player data...</p>
               </div>
             ) : (
               <>
+                {/* Step 1: Mode Switcher */}
                 {modal.data?.profilePlayers?.length > 1 && (
-                  <div className="mb-5 rounded-xl border border-cyan-400/20 bg-cyan-400/5 p-3">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-cyan-200">Step 1 · Choose payment type</p>
-                    <div className="mt-2 grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-black/30 p-1">
+                  <div className="mb-4 rounded-2xl bg-white/5 border border-white/10 p-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+                        1. Select Mode
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 bg-black/40 p-1 rounded-xl">
                       <button
                         type="button"
-                        onClick={() => setModal((prev) => {
-                          const currentPlayerId = prev.data?.player?.player_id;
-                          const currentEntry = (prev.data?.payment_entries || []).filter((entry) => String(entry.player_id) === String(currentPlayerId));
-                          return {
-                            ...prev,
-                            data: {
-                              ...prev.data,
-                              payment_mode: 'single',
-                              payment_entries: currentEntry,
-                              payment_amount: currentEntry.reduce((total, entry) => total + entry.amount, 0) || '',
-                            },
-                          };
-                        })}
-                        className={`rounded-lg px-2 py-2 text-[10px] font-semibold transition ${modal.data?.payment_mode !== 'multiple' ? 'bg-cyan-300 text-black' : 'text-slate-400 hover:bg-white/5 hover:text-white'}`}
+                        onClick={() =>
+                          setModal((prev) => {
+                            const currentPlayerId = prev.data?.player?.player_id;
+                            const currentEntry = (prev.data?.payment_entries || []).filter(
+                              (entry) => String(entry.player_id) === String(currentPlayerId)
+                            );
+                            return {
+                              ...prev,
+                              data: {
+                                ...prev.data,
+                                payment_mode: 'single',
+                                payment_entries: currentEntry,
+                                payment_amount: currentEntry.reduce((tot, e) => tot + e.amount, 0) || '',
+                              },
+                            };
+                          })
+                        }
+                        className={`py-2 rounded-lg text-xs font-bold transition ${
+                          !isMultiple
+                            ? 'bg-cyan-400 text-black shadow'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
                       >
-                        Only this player
+                        Single Player
                       </button>
+
                       <button
                         type="button"
                         onClick={() => setModal((prev) => ({ ...prev, data: { ...prev.data, payment_mode: 'multiple' } }))}
-                        className={`rounded-lg px-2 py-2 text-[10px] font-semibold transition ${modal.data?.payment_mode === 'multiple' ? 'bg-cyan-300 text-black' : 'text-slate-400 hover:bg-white/5 hover:text-white'}`}
+                        className={`py-2 rounded-lg text-xs font-bold transition ${
+                          isMultiple
+                            ? 'bg-cyan-400 text-black shadow'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
                       >
-                        This player + others
+                        Multiple Players
                       </button>
                     </div>
-                    {modal.data?.payment_mode === 'multiple' && <>
-                      <div className="mt-3 flex items-center justify-between gap-2">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-cyan-200">Step 2 · Add players</p>
-                      {modal.data?.payment_entries?.length > 0 && <span className="text-[10px] text-slate-500">{modal.data.payment_entries.length} selected</span>}
+
+                    {/* Multi-Player Search Input */}
+                    {isMultiple && (
+                      <div className="mt-3 pt-3 border-t border-white/10">
+                        <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5 flex items-center gap-1">
+                          <UserPlus size={12} /> Add More Players
+                        </label>
+                        <SearchableDropdown
+                          value=""
+                          onChange={(value) => {
+                            const selectedPlayer = modal.data.profilePlayers.find((p) => p.payment_key === value);
+                            if (!selectedPlayer) return;
+                            const selectedKey = `${selectedPlayer.payment_session?.play_id || selectedPlayer.payment_session?.id}:${selectedPlayer.player_id}`;
+                            const isQueued = paymentEntries.some((e) => e.key === selectedKey);
+                            
+                            if (isQueued) {
+                              showToast('Player already added', 'warning');
+                              return;
+                            }
+                            if (selectedPlayer.payment_session) {
+                              handlePayPlayerRounds(selectedPlayer.payment_session, selectedPlayer, true);
+                            } else {
+                              showToast('Player session not found', 'warning');
+                            }
+                          }}
+                          options={modal.data.profilePlayers
+                            .filter((p) => p.payment_session)
+                            .map((p) => {
+                              const name = p?.nickname || p?.username || `Player ${p?.player_id}`;
+                              const station = p.payment_session?.station_name || `Session #${p.payment_session?.play_id || p.payment_session?.id}`;
+                              const isQueued = paymentEntries.some((e) => e.key === p.payment_key);
+                              return {
+                                value: p.payment_key,
+                                label: name,
+                                selected: isQueued,
+                                meta: `${isQueued ? 'Added' : 'Tap to Add'} · ${station}`,
+                              };
+                            })}
+                          placeholder="Search player to add..."
+                          searchPlaceholder="Search by name..."
+                        />
                       </div>
-                      <SearchableDropdown
-                        className="mt-2"
-                        value=""
-                        onChange={(value) => {
-                          const selectedPlayer = modal.data.profilePlayers.find((player) => player.payment_key === value);
-                          if (!selectedPlayer) return;
-                          const selectedKey = `${selectedPlayer.payment_session?.play_id || selectedPlayer.payment_session?.id}:${selectedPlayer.player_id}`;
-                          const isQueued = modal.data?.payment_entries?.some((entry) => entry.key === selectedKey);
-                          if (isQueued) {
-                            showToast('This player is already selected', 'warning');
-                            return;
-                          }
-                          if (selectedPlayer.payment_session) {
-                            handlePayPlayerRounds(selectedPlayer.payment_session, selectedPlayer, true);
-                          } else {
-                            showToast('This player session could not be found', 'warning');
-                          }
-                        }}
-                        options={modal.data.profilePlayers.filter((player) => player.payment_session).map((player) => {
-                          const playerLabel = player?.nickname || player?.username || `Player ${player?.player_id}`;
-                          const sessionLabel = player.payment_session?.station_name || `Session #${player.payment_session?.play_id || player.payment_session?.id}`;
-                          const roundCount = Math.max(Number(player.payment_session?.play_amount || 0), 1);
-                          const paidRounds = new Set((player.payment_session?.round_payments || []).map((payment) => Number(payment.round_number)));
-                          const unpaidRounds = Array.from({ length: roundCount }, (_, index) => index + 1).filter((round) => !paidRounds.has(round));
-                          const isQueued = modal.data?.payment_entries?.some((entry) => entry.key === player.payment_key);
-                          const roundLabel = unpaidRounds.length > 0 ? `R${unpaidRounds.join(', R')}` : 'No unpaid rounds';
-                          return { value: player.payment_key, label: playerLabel, selected: isQueued, meta: `${isQueued ? 'Selected' : 'Add'} · ${sessionLabel} · ${roundLabel}` };
-                        }).sort((first, second) => Number(second.selected) - Number(first.selected))}
-                        placeholder="Search and add another player"
-                        searchPlaceholder="Search players..."
-                      />
-                      <p className="mt-2 text-[10px] text-slate-500">Search for a player, select them, and repeat. Their unpaid rounds will be added to this payment.</p>
-                    </>}
+                    )}
                   </div>
                 )}
 
-                {modal.data?.payment_entries?.length > 0 && (
-                  <div className="mb-5 rounded-xl border border-amber-300/25 bg-amber-300/5 p-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-amber-200">Step 3 · Review selected players</p>
-                      <span className="text-[10px] text-slate-400">{modal.data.payment_entries.length} player{modal.data.payment_entries.length === 1 ? '' : 's'}</span>
+                {/* Step 2: Payment Review Bar */}
+                {paymentEntries.length > 0 && (
+                  <div className="mb-4 rounded-2xl bg-amber-400/10 border border-amber-400/30 p-3.5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                        2. Cart ({paymentEntries.length})
+                      </span>
+                      <span className="text-xs font-black text-amber-300">{totalPrice} Br</span>
                     </div>
-                    <div className="mt-2 space-y-1.5">
-                      {modal.data.payment_entries.map((entry) => (
-                        <div key={entry.key} className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/30 px-2.5 py-2">
-                          <div className="min-w-0">
-                            <p className="truncate text-xs font-semibold text-white">{entry.player?.nickname || entry.player?.username || `Player ${entry.player_id}`}</p>
-                            <p className="text-[10px] text-amber-100/80">{entry.round_numbers.length} round{entry.round_numbers.length === 1 ? '' : 's'}: R{entry.round_numbers.join(', R')}</p>
-                            {Number(entry.session?.extra_time_count || 0) > 0 && Number(entry.session?.extra_price || 0) > 0 && <p className="text-[10px] text-amber-200/70">Extra time fee: {Number(entry.session.extra_time_count) * Number(entry.session.extra_price)} Br</p>}
+
+                    <div className="space-y-1.5 max-h-36 overflow-y-auto">
+                      {paymentEntries.map((entry) => (
+                        <div key={entry.key} className="flex items-center justify-between gap-2 bg-black/40 rounded-xl px-3 py-2">
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-bold text-white">
+                              {entry.player?.nickname || entry.player?.username || `Player ${entry.player_id}`}
+                            </p>
+                            <p className="text-[10px] text-slate-400">
+                              {entry.round_numbers.length} round(s) · {entry.amount} Br
+                            </p>
                           </div>
                           <button
                             type="button"
-                            onClick={() => setModal((prev) => {
-                              const remaining = prev.data.payment_entries.filter((item) => item.key !== entry.key);
-                              return { ...prev, data: { ...prev.data, payment_entries: remaining } };
-                            })}
-                            className="shrink-0 rounded-md p-1 text-slate-500 hover:bg-rose-500/10 hover:text-rose-300"
-                            aria-label={`Remove ${entry.player?.nickname || `player ${entry.player_id}`} from payment`}
+                            onClick={() =>
+                              setModal((prev) => ({
+                                ...prev,
+                                data: {
+                                  ...prev.data,
+                                  payment_entries: prev.data.payment_entries.filter((item) => item.key !== entry.key),
+                                },
+                              }))
+                            }
+                            className="p-1 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition"
                           >
                             <X size={14} />
                           </button>
                         </div>
                       ))}
                     </div>
+
                     <button
                       type="button"
                       onClick={proceedToPlayerPayment}
-                      className="mt-3 w-full rounded-xl bg-[#00F0FF] py-2.5 text-xs font-bold text-black transition hover:bg-cyan-200"
+                      className="w-full py-3 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-black font-black text-xs transition flex items-center justify-center gap-2 shadow-lg shadow-cyan-400/10 active:scale-[0.98]"
                     >
-                      Proceed to payment · {modal.data.payment_entries.reduce((total, entry) => total + entry.amount, 0)} Br
+                      <CreditCard size={15} />
+                      Pay Total {totalPrice} Br
                     </button>
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
+                {/* Quick Stats Grid */}
+                <div className="grid grid-cols-3 gap-2 mb-5">
                   {[
                     ['Rounds', modal.data?.stats?.total_play_amount ?? 0],
-                    ['Sessions', modal.data?.stats?.total_sessions ?? 0],
-                    ['Completed', modal.data?.stats?.completed_sessions ?? 0],
-                    ['Credits', modal.data?.stats?.total_credits_used ?? 0],
-                    ['Won', `${Number(modal.data?.stats?.total_won_amount || 0)} Br`],
-                    ['Lost', `${Number(modal.data?.stats?.total_lost_amount || 0)} Br`],
-                  ].map(([label, value]) => (
-                    <div key={label} className="rounded-xl border border-white/10 bg-white/5 p-3">
-                      <p className="text-[10px] text-slate-500">{label}</p>
-                      <p className="mt-1 text-lg font-bold text-white">{Number(value || 0)}</p>
+                    ['Won', `${Number(modal.data?.stats?.total_won_amount || 0)} Br`, 'text-emerald-400'],
+                    ['Lost', `${Number(modal.data?.stats?.total_lost_amount || 0)} Br`, 'text-rose-400'],
+                  ].map(([label, val, color]) => (
+                    <div key={label} className="bg-white/5 border border-white/5 rounded-xl p-2.5 text-center">
+                      <p className="text-[10px] font-medium text-slate-400">{label}</p>
+                      <p className={`text-sm font-extrabold mt-0.5 ${color || 'text-white'}`}>{val}</p>
                     </div>
                   ))}
                 </div>
 
-                <div className="mt-5">
-                  <div className="flex items-center gap-2 mb-2">
-                    <History size={14} className="text-cyan-300" />
-                    <h4 className="text-xs font-bold text-white">Where this player played</h4>
-                  </div>
-                  <div className="mb-3 flex items-center gap-1 rounded-lg border border-white/10 bg-black/30 p-1">
-                    {[
-                      ['open', 'Unpaid or unended'],
-                      ['all', 'All history'],
-                    ].map(([value, label]) => (
-                      <button key={value} type="button" onClick={() => setPlayerHistoryFilter(value)} className={`flex-1 rounded-md px-2 py-1.5 text-[10px] font-semibold transition ${playerHistoryFilter === value ? 'bg-cyan-400 text-black' : 'text-slate-400 hover:bg-white/5 hover:text-white'}`} aria-pressed={playerHistoryFilter === value}>
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                  {visiblePlayerHistory.length > 0 ? (
-                    <div className="space-y-2">
-                      {visiblePlayerHistory.map((session) => (
-                        <div key={session.play_id} className="rounded-xl border border-white/10 bg-black/30 px-3 py-2.5">
-                          <div className="flex items-center justify-between gap-3">
-                            <p className="min-w-0 truncate text-xs font-semibold text-white">{session.station_name || 'Unknown station'}</p>
-                            <div className="flex shrink-0 items-center gap-1.5">
-                              <span className="text-[10px] text-slate-500">{session.status || 'Unknown'}</span>
-                              {String(session.payment_status || '').toLowerCase() !== 'paid' && <span className="rounded-full bg-amber-400/10 px-1.5 py-0.5 text-[9px] font-semibold text-amber-300">Unpaid</span>}
-                            </div>
-                          </div>
-                          <p className="mt-1 text-[11px] text-cyan-100/80">{session.game_name || 'Unknown game'} · {Number(session.play_amount || 0)} round{Number(session.play_amount || 0) === 1 ? '' : 's'}</p>
-                          <p className="mt-1 text-[10px] text-slate-500">{session.zone_name || 'Unknown zone'} · {session.started_at ? new Date(session.started_at).toLocaleString() : 'No start time'}</p>
-                          {Number(session.paid_round_count || 0) < Math.max(Number(session.play_amount || 0), 1) && ['playing', 'paused', 'finished'].includes(String(session.status || '').toLowerCase()) && (
-                            <button
-                              type="button"
-                              onClick={() => handlePayPlayerRounds(session, modal.data.player, modal.data.payment_mode === 'multiple')}
-                              className="mt-2 rounded-lg bg-amber-400 px-2.5 py-1.5 text-[10px] font-bold text-black transition hover:bg-amber-300"
-                            >
-                              {modal.data?.payment_mode === 'multiple' ? 'Add this player' : 'Pay only this player'}
-                            </button>
-                          )}
-                          <div className="mt-2 flex flex-wrap gap-1.5">
-                            {Array.from({ length: Math.max(Number(session.play_amount || 0), 1) }, (_, index) => index + 1).map((roundNumber) => {
-                              const roundResult = (session.round_results || []).find((item) => Number(item.round_number) === roundNumber);
-                              const isPaid = (session.round_payments || []).some((payment) => Number(payment.round_number) === roundNumber);
-                              return (
-                                <span key={`${session.play_id}-round-${roundNumber}`} className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${isPaid ? 'border-emerald-300/20 bg-emerald-300/10 text-emerald-200' : 'border-amber-300/20 bg-amber-300/10 text-amber-200'}`}>
-                                  R{roundNumber}: {roundResult?.result || 'No result'} · {isPaid ? 'Paid' : 'Unpaid'}
-                                  {roundResult?.score != null ? ` · ${roundResult.score} pts` : ''}
-                                </span>
-                              );
-                            })}
-                          </div>
-                        </div>
+                {/* Step 3: History & Unpaid Sessions */}
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-1.5">
+                      <History size={14} className="text-cyan-400" />
+                      <span className="text-xs font-bold text-white uppercase tracking-wider">Play History</span>
+                    </div>
+
+                    <div className="flex bg-black/40 p-0.5 rounded-lg border border-white/10">
+                      {[
+                        ['open', 'Unpaid'],
+                        ['all', 'All'],
+                      ].map(([val, label]) => (
+                        <button
+                          key={val}
+                          type="button"
+                          onClick={() => setPlayerHistoryFilter(val)}
+                          className={`px-2.5 py-1 text-[10px] font-bold rounded-md transition ${
+                            playerHistoryFilter === val
+                              ? 'bg-cyan-400 text-black'
+                              : 'text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          {label}
+                        </button>
                       ))}
                     </div>
+                  </div>
+
+                  {visiblePlayerHistory.length > 0 ? (
+                    <div className="space-y-2">
+                      {visiblePlayerHistory.map((session) => {
+                        const totalRounds = Math.max(Number(session.play_amount || 0), 1);
+                        const paidRoundsCount = Number(session.paid_round_count || 0);
+                        const isUnpaid = String(session.payment_status || '').toLowerCase() !== 'paid';
+                        const canPay = paidRoundsCount < totalRounds && ['playing', 'paused', 'finished'].includes(String(session.status || '').toLowerCase());
+                        const isExpanded = expandedSessionId === session.play_id;
+
+                        return (
+                          <div
+                            key={session.play_id}
+                            className="bg-black/40 border border-white/10 rounded-xl overflow-hidden transition"
+                          >
+                            <div className="p-3 flex items-center justify-between gap-2">
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2">
+                                  <p className="truncate text-xs font-bold text-white">
+                                    {session.station_name || 'Station'}
+                                  </p>
+                                  {isUnpaid ? (
+                                    <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-400/20 text-amber-300">
+                                      Unpaid
+                                    </span>
+                                  ) : (
+                                    <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-400/20 text-emerald-300 flex items-center gap-0.5">
+                                      <CheckCircle2 size={10} /> Paid
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-[10px] text-slate-400 mt-0.5">
+                                  {session.game_name || 'Game'} · {totalRounds} round(s)
+                                </p>
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                {canPay && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handlePayPlayerRounds(session, modal.data.player, isMultiple)}
+                                    className="px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-black text-[10px] font-extrabold transition flex items-center gap-1 active:scale-95"
+                                  >
+                                    <Plus size={12} />
+                                    Pay
+                                  </button>
+                                )}
+
+                                <button
+                                  type="button"
+                                  onClick={() => toggleSession(session.play_id)}
+                                  className="p-1 text-slate-400 hover:text-white"
+                                  aria-label="Toggle details"
+                                >
+                                  {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Collapsible Details */}
+                            {isExpanded && (
+                              <div className="px-3 pb-3 pt-1 border-t border-white/5 bg-white/[0.02]">
+                                <p className="text-[9px] text-slate-500 mb-2">
+                                  Started: {session.started_at ? new Date(session.started_at).toLocaleString() : 'N/A'}
+                                </p>
+                                <div className="flex flex-wrap gap-1">
+                                  {Array.from({ length: totalRounds }, (_, i) => i + 1).map((round) => {
+                                    const res = (session.round_results || []).find((r) => Number(r.round_number) === round);
+                                    const isPaidRound = (session.round_payments || []).some((p) => Number(p.round_number) === round);
+
+                                    return (
+                                      <span
+                                        key={round}
+                                        className={`px-2 py-0.5 rounded text-[9px] font-semibold ${
+                                          isPaidRound
+                                            ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/20'
+                                            : 'bg-amber-500/10 text-amber-300 border border-amber-500/20'
+                                        }`}
+                                      >
+                                        R{round}: {res?.result || 'Pending'} {res?.score != null ? `(${res.score}pt)` : ''}
+                                      </span>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
                   ) : (
-                    <p className="rounded-xl border border-white/10 bg-black/30 px-3 py-4 text-xs text-slate-500">No completed or active play history recorded.</p>
+                    <div className="p-4 rounded-xl bg-black/20 border border-white/5 text-center text-xs text-slate-500">
+                      No play history found.
+                    </div>
                   )}
                 </div>
               </>

@@ -31,6 +31,7 @@ export function emptySessionForm() {
   return {
     detail_id: '',
     station_id: '',
+    player_material_ids: [],
     player_id: '',
     player_count: 2,
     player_nicknames: [],
@@ -50,6 +51,7 @@ export function logoutSessionForm() {
   return {
     detail_id: '',
     station_id: '',
+    player_material_ids: [],
     player_id: '',
     player_count: 2,
     player_nicknames: [],

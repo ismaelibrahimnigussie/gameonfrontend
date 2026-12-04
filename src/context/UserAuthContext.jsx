@@ -26,9 +26,7 @@ export const UserAuthProvider = ({ children }) => {
     try {
       const response = await AuthAPI.user.login(credentials);
       const profile = AuthAPI.user.getProfile() || response?.data || null;
-      const token = AuthAPI.user.getToken() || response?.token;
-
-      if (response?.success && token && profile) {
+      if (response?.success && profile) {
         setUserProfile(profile);
         return { success: true, data: profile };
       }
@@ -51,8 +49,7 @@ export const UserAuthProvider = ({ children }) => {
   }, [setIsUserLoading, setUserProfile]);
 
   const userLogout = useCallback(() => {
-    AuthAPI.user.logout();
-    clearSession();
+    return clearSession();
   }, [clearSession]);
 
   const fetchUserProfile = useCallback(async () => {

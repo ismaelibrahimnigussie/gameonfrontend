@@ -3,10 +3,16 @@ import GamesPage from "./Games";
 import SessionsPage from "./sessions";
 import StationsPage from "./Stations";
 import ProfilePage from "./Profile";
+import RolesPage from "./roles";
+import SettingsPage from "./settings";
 
 export default function LoungeTabs({ d }) {
   const {
     activeTab,
+    setActiveTab,
+    refreshVersion = 0,
+    gamerMode = false,
+    staffMode = false,
     zoneInfo,
     games,
     stations,
@@ -14,21 +20,22 @@ export default function LoungeTabs({ d }) {
     sessions,
     creditBalance,
     isRefreshing,
+    loadData,
     setNewStation,
     focusSessionId,
     setFocusSessionId,
     transferReminder,
-    initialLoadDoneRef,
     targetProfile,
     isVerified,
     canManage,
+    canEditStations,
+    canManageProfile,
     canCreateRandomSession,
     sessionLockMessage,
     activeStations,
     occupiedStations,
     availabilityRate,
     showToast,
-    loadData,
     handleSaveProfile,
     openModal,
     handleDeleteGame,
@@ -43,6 +50,7 @@ export default function LoungeTabs({ d }) {
     handleAddPlayerToSession,
     handleLeaveFlexiblePlayer,
     handleEndSession,
+    handlePayUnpaidSession,
     handleCancelSession,
     handleDeleteSession,
     handleBulkDeleteSessions,
@@ -60,7 +68,7 @@ export default function LoungeTabs({ d }) {
           </div>
         )}
 
-        {isVerified && Number(creditBalance || 0) <= 0 && (
+        {isVerified && canManage && Number(creditBalance || 0) <= 0 && (
           <div className="mx-4 sm:mx-6 mt-4 rounded-2xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
             Your zone is verified, but session actions are paused until credits
             are added.
@@ -87,13 +95,10 @@ export default function LoungeTabs({ d }) {
                   return showToast("Create a game first", "warning");
                 openModal("station");
               }}
+              onShowGames={() => setActiveTab("games")}
+              onShowStations={() => setActiveTab("stations")}
               isVerified={isVerified}
               canManage={canManage}
-              onRefresh={() => {
-                initialLoadDoneRef.current = false;
-                loadData(true);
-              }}
-              isRefreshing={isRefreshing}
             />
           )}
 
@@ -105,11 +110,6 @@ export default function LoungeTabs({ d }) {
               onEditGame={(game) => openModal("game", game)}
               onDeleteGame={handleDeleteGame}
               isLocked={!canManage}
-              onRefresh={() => {
-                initialLoadDoneRef.current = false;
-                loadData(true);
-              }}
-              isRefreshing={isRefreshing}
             />
           )}
 
@@ -125,6 +125,7 @@ export default function LoungeTabs({ d }) {
               onContinueSession={handleContinueSession}
               onAddExtraTime={handleAddExtraTime}
               onEndSession={handleEndSession}
+              onPayUnpaidSession={handlePayUnpaidSession}
               onCancelSession={handleCancelSession}
               onDeleteSession={handleDeleteSession}
               onBulkDeleteSessions={handleBulkDeleteSessions}
@@ -134,11 +135,10 @@ export default function LoungeTabs({ d }) {
               onLeaveFlexiblePlayer={handleLeaveFlexiblePlayer}
               transferReminder={transferReminder}
               canManageSessions={isVerified}
+              canRecordPayments={canManage && !gamerMode && ['owner', 'manager'].includes(String(zoneInfo?.role || targetProfile?.role || '').toLowerCase())}
+              gamerMode={gamerMode}
+              requestEndMode={gamerMode || staffMode}
               sessionLockMessage={sessionLockMessage}
-              onRefresh={() => {
-                initialLoadDoneRef.current = false;
-                loadData(true);
-              }}
               isRefreshing={isRefreshing}
             />
           )}
@@ -150,13 +150,14 @@ export default function LoungeTabs({ d }) {
               gameDetails={gameDetails}
               sessions={sessions}
               isVerified={isVerified}
-              canManageSessions={isVerified}
+              canManageSessions={isVerified && !gamerMode}
               canAssignRandomSession={canCreateRandomSession}
+              gamerMode={gamerMode}
               onStartRandomSession={handleStartRandomSessionFromStation}
               onInviteStation={handleInviteFromStation}
               onManageRule={(station) => openModal("detail", station)}
               onEditStation={(station) => {
-                if (!canManage)
+                if (!canEditStations)
                   return showToast("Verify lounge first", "warning");
                 setNewStation({
                   game_id: String(station.gameId ?? station.game_id ?? ""),
@@ -166,8 +167,9 @@ export default function LoungeTabs({ d }) {
                 openModal("station", station);
               }}
               onDeleteStation={handleDeleteStation}
+              onManageMaterials={(station) => openModal('materials', station)}
               onAddStation={() => {
-                if (!canManage)
+                if (!canEditStations)
                   return showToast("Verify lounge first", "warning");
                 if (!games.length)
                   return showToast("Create a game first", "warning");
@@ -178,11 +180,7 @@ export default function LoungeTabs({ d }) {
                 });
                 openModal("station");
               }}
-              onRefresh={() => {
-                initialLoadDoneRef.current = false;
-                loadData(true);
-              }}
-              isRefreshing={isRefreshing}
+              onRefresh={() => loadData(true)}
             />
           )}
 
@@ -192,13 +190,17 @@ export default function LoungeTabs({ d }) {
               targetProfile={targetProfile}
               isVerified={isVerified}
               creditBalance={creditBalance}
+              canEditProfile={canManageProfile}
               onSaveProfile={handleSaveProfile}
-              onRefresh={() => {
-                initialLoadDoneRef.current = false;
-                loadData(true);
-              }}
-              isRefreshing={isRefreshing}
             />
+          )}
+
+          {activeTab === "roles" && ['owner', 'game_zone', 'manager'].includes(String(zoneInfo?.role || targetProfile?.role || '').toLowerCase()) && (
+            <RolesPage role={zoneInfo?.role || targetProfile?.role || "owner"} refreshVersion={refreshVersion} />
+          )}
+
+          {activeTab === "settings" && ['owner', 'game_zone', 'manager'].includes(String(zoneInfo?.role || targetProfile?.role || '').toLowerCase()) && (
+            <SettingsPage />
           )}
 
           <footer className="mt-12 text-center text-[10px] text-slate-600 font-mono border-t border-white/5 pt-6">

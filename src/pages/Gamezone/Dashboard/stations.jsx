@@ -1,6 +1,8 @@
 import { useState, useMemo, useCallback } from 'react';
-import { Activity, ChevronDown, ChevronUp, Plus, RefreshCw, Search, Tv } from 'lucide-react';
+import { Activity, ChevronDown, ChevronUp, LoaderCircle, Plus, Search, Tv, UserRoundPlus, X } from 'lucide-react';
 import { StationCard, StationPrintDialog } from './stations/StationCard';
+import StationAPI from '../../../api/modules/stations.api';
+import { getApiErrorMessage } from '../../../lib/http';
 
 export default function Stations({
   stations,
@@ -13,14 +15,38 @@ export default function Stations({
   onManageRule,
   onEditStation,
   onDeleteStation,
+  onManageMaterials,
   onAddStation,
   onRefresh,
-  isRefreshing,
+  gamerMode = false,
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [sortOrder, setSortOrder] = useState('asc');
   const [printStation, setPrintStation] = useState(null);
+  const [assignStation, setAssignStation] = useState(null);
+  const [playerNickname, setPlayerNickname] = useState('');
+  const [assigningPlayer, setAssigningPlayer] = useState(false);
+  const [assignError, setAssignError] = useState('');
+
+  const assignPlayer = async (event) => {
+    event.preventDefault();
+    if (!assignStation || !playerNickname.trim()) return;
+    setAssigningPlayer(true);
+    setAssignError('');
+    try {
+      await StationAPI.assignPlayer(assignStation.id ?? assignStation.station_id, {
+        nickname: playerNickname.trim(),
+      });
+      setAssignStation(null);
+      setPlayerNickname('');
+      onRefresh?.();
+    } catch (error) {
+      setAssignError(getApiErrorMessage(error, 'Could not assign the player to this station.'));
+    } finally {
+      setAssigningPlayer(false);
+    }
+  };
 
 
   const getStationSession = useCallback((station) => {
@@ -72,7 +98,7 @@ export default function Stations({
   }, [stations, searchQuery, filterStatus, sortOrder, getStationDisplayStatus]);
 
   return (
-    <div className="space-y-4 animate-fadeIn pt-16 lg:pt-0 pb-20 lg:pb-0">
+    <div className="space-y-4 animate-fadeIn pt-3 lg:pt-0 pb-20 lg:pb-0">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-[#00F0FF]/70">
@@ -85,21 +111,13 @@ export default function Stations({
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            onClick={onRefresh}
-            disabled={isRefreshing}
-            title="Refresh stations"
-            className="rounded-xl border border-white/10 bg-black/40 p-2.5 text-slate-300 transition-all active:scale-95 hover:text-[#00F0FF] disabled:opacity-50"
-          >
-            <RefreshCw size={16} className={isRefreshing ? 'animate-spin' : ''} />
-          </button>
-          <button
+          {!gamerMode && <button
             onClick={onAddStation}
             disabled={!isVerified || !games.length}
             className="flex items-center gap-1.5 rounded-xl bg-[#00F0FF] px-3.5 py-2.5 text-xs font-bold text-black shadow-lg shadow-[#00F0FF]/20 transition-all active:scale-95 disabled:opacity-40"
           >
             <Plus size={16} /> New Station
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -172,16 +190,51 @@ export default function Stations({
               gameDetails={gameDetails}
               isVerified={isVerified}
               canAssignRandomSession={canAssignRandomSession}
+              gamerMode={gamerMode}
+              onAssignPlayer={gamerMode ? setAssignStation : undefined}
               onStartRandomSession={onStartRandomSession}
               onManageRule={onManageRule}
               onEditStation={onEditStation}
               onDeleteStation={onDeleteStation}
+              onManageMaterials={onManageMaterials}
             />
           ))}
         </div>
       )}
 
       <StationPrintDialog station={printStation} onClose={() => setPrintStation(null)} />
+      {assignStation && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="assign-player-title">
+          <form onSubmit={assignPlayer} className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#090914] p-5 shadow-2xl">
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-mono uppercase tracking-widest text-[#00F0FF]">Station assignment</p>
+                <h3 id="assign-player-title" className="mt-1 text-lg font-bold text-white">{assignStation.station_name}</h3>
+              </div>
+              <button type="button" onClick={() => { setAssignStation(null); setAssignError(''); }} aria-label="Close" className="rounded-lg p-2 text-slate-400 hover:bg-white/5 hover:text-white">
+                <X size={16} />
+              </button>
+            </div>
+            <label className="block text-xs text-slate-400">
+              Player name
+              <input
+                autoFocus
+                required
+                maxLength={100}
+                value={playerNickname}
+                onChange={(event) => setPlayerNickname(event.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white outline-none focus:border-[#00F0FF]/50"
+                placeholder="Enter player name"
+              />
+            </label>
+            {assignError && <p role="alert" className="mt-3 text-xs text-rose-300">{assignError}</p>}
+            <button type="submit" disabled={assigningPlayer} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#00F0FF] px-4 py-2.5 text-xs font-bold text-black disabled:opacity-50">
+              {assigningPlayer ? <LoaderCircle size={14} className="animate-spin" /> : <UserRoundPlus size={14} />}
+              Assign player
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

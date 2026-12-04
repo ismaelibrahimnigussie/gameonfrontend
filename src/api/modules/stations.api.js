@@ -81,6 +81,22 @@ class StationAPI {
     return await client.get(`/stations/${id}/details`);
   }
 
+  static async getMaterials(stationId) {
+    return await client.get(`/stations/${stationId}/materials`);
+  }
+
+  static async createMaterial(stationId, material) {
+    return await client.post(`/stations/${stationId}/materials`, material);
+  }
+
+  static async updateMaterial(materialId, material) {
+    return await client.put(`/stations/materials/${materialId}`, material);
+  }
+
+  static async deleteMaterial(materialId) {
+    return await client.delete(`/stations/materials/${materialId}`);
+  }
+
   // --- NEW METHODS ---
 
   // Assign a specific player, registered user, or create a random guest to a station

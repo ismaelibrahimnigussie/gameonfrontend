@@ -1,7 +1,7 @@
 import { Navigate } from 'react-router-dom';
 import { AlertCircle, X } from 'lucide-react';
 import { ADMIN_PORTAL_PATH } from '../../config/routes';
-import { PAGE_SUBTITLES } from './constants';
+import { PAGE_SUBTITLES, pickZoneId } from './constants';
 import { ConfirmDialog, Toast } from './components/ui';
 import { DesktopHeader, DesktopSidebar, MobileBottomNav, MobileDrawer, MobileHeader } from './components/layout';
 import AdminModals from './components/AdminModals';
@@ -19,7 +19,7 @@ export default function AdminPortal() {
     isAuthenticated, isAdminLoading, adminName, adminRole, isSuperAdmin, currentPage,
     activePage, setActivePage, loading, refreshing, actionLoading, error, setError, message, dismissToast,
     mobileMenuOpen, setMobileMenuOpen, loadDashboard, handleLogout,
-    zones, packages, systemCosts, players, users, stations, admins, zoneCredits, stats,
+    zones, selectedZoneIds, setSelectedZoneIds, packages, systemCosts, players, users, stations, admins, zoneCredits, stats,
     selectedZone, selectedZoneId, setSelectedZoneId, filteredZones, filteredPlayers, filteredAdmins,
     searchQuery, setSearchQuery, playerSearch, setPlayerSearch, playerTypeFilter, setPlayerTypeFilter,
     selectedPlayerIds, setSelectedPlayerIds, adminSearch, setAdminSearch, selectedAdminIds, setSelectedAdminIds,
@@ -29,7 +29,7 @@ export default function AdminPortal() {
     zoneForm, grantForm, packageForm, playerForm, adminForm,
     setZoneForm, setGrantForm, setPackageForm, setPlayerForm, setAdminForm,
     openZoneDetails, openZoneEdit, openGrantModal, openPackageModal, openPlayerModal, openAdminModal,
-    handleZoneSave, handleZoneVerify, handleGrantCredits, handleDeductCredits, handlePackageSave, handlePackageDelete,
+    handleZoneSave, handleZoneVerify, handleZoneDelete, handleZonesDelete, handleGrantCredits, handleDeductCredits, handlePackageSave, handlePackageDelete,
     handlePlayerSave, handlePlayersDelete, handleAdminSave, handleAdminsDelete, handleSystemCostSave, handleSystemCostDelete,
   } = useAdminPortal();
 
@@ -90,7 +90,13 @@ export default function AdminPortal() {
               onSearchChange={setSearchQuery}
               filteredZones={filteredZones}
               zones={zones}
+              selectedZoneIds={selectedZoneIds}
               loading={loading}
+              onToggleAll={(checked) => setSelectedZoneIds(checked ? filteredZones.map((zone) => pickZoneId(zone)) : [])}
+              onToggleOne={(zoneId) => setSelectedZoneIds((current) => current.some((id) => Number(id) === Number(zoneId))
+                ? current.filter((id) => Number(id) !== Number(zoneId))
+                : [...current, zoneId])}
+              onDelete={handleZonesDelete}
               onOpenZone={openZoneDetails}
               onGrant={() => openGrantModal()}
             />
@@ -201,6 +207,7 @@ export default function AdminPortal() {
         openGrantModal={openGrantModal}
         handleZoneSave={handleZoneSave}
         handleZoneVerify={handleZoneVerify}
+        handleZoneDelete={handleZoneDelete}
         handleGrantCredits={handleGrantCredits}
         handlePackageSave={handlePackageSave}
         handlePlayerSave={handlePlayerSave}

@@ -30,9 +30,9 @@ const requestAuth = async (requestFn, role, { exclusive = false } = {}) => {
     const { body, token, profile } = extractAuthPayload(response);
     const success = body?.success === true || Boolean(token && profile);
 
-    if (success && token && profile) {
+    if (success && profile) {
       persistAuthSession(role, { token, profile, exclusive });
-      return { success: true, token, data: profile, message: body?.message };
+      return { success: true, data: profile, message: body?.message };
     }
 
     return body;
@@ -46,8 +46,21 @@ const createSessionApi = (role, { exclusiveLogin = false } = {}) => ({
   getToken: () => getTokenForRole(role),
   getProfile: () => getProfileForRole(role),
   setProfile: (profile) => setProfileForRole(role, profile),
-  isAuthenticated: () => Boolean(getTokenForRole(role)),
-  logout: () => clearAuthRole(role),
+  isAuthenticated: () => Boolean(getProfileForRole(role)),
+  getSession: () => client.get(`/auth/session/${role}`),
+  logout: async () => {
+    try {
+      await client.post('/auth/logout', { role }, { withCredentials: true });
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.response?.data?.message || error.message || 'Could not clear the server session cookie',
+      };
+    } finally {
+      clearAuthRole(role);
+    }
+  },
   persist: (token, profile) => persistAuthSession(role, { token, profile, exclusive: exclusiveLogin }),
 });
 
@@ -111,7 +124,7 @@ const AuthAPI = {
         if (body?.success) {
           const currentProfile = getProfileForRole(AUTH_ROLES.GAMEZONE);
           const updatedProfile = { ...currentProfile, ...body.data };
-          if (getTokenForRole(AUTH_ROLES.GAMEZONE)) {
+          if (getProfileForRole(AUTH_ROLES.GAMEZONE)) {
             setProfileForRole(AUTH_ROLES.GAMEZONE, updatedProfile);
           }
         }

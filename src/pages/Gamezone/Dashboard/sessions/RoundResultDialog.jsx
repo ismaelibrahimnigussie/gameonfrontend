@@ -1,6 +1,14 @@
 import { Loader2, X } from 'lucide-react';
 
-export function RoundResultDialog({ session, draft, busy, onChange, onClose, onSubmit }) {
+export function RoundResultDialog({
+  session,
+  draft,
+  busy,
+  earlyFlexibleAdvance = false,
+  onChange,
+  onClose,
+  onSubmit,
+}) {
   if (!session) return null;
   return (
     <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/80 p-0 backdrop-blur-sm sm:items-center sm:p-4">
@@ -14,7 +22,11 @@ export function RoundResultDialog({ session, draft, busy, onChange, onClose, onS
             <X size={18} />
           </button>
         </div>
-        <p className="mt-2 text-[11px] text-slate-400">Results are optional. You can skip them and start the next round.</p>
+        <p className="mt-2 text-[11px] text-slate-400">
+          {earlyFlexibleAdvance
+            ? 'The expired player has been marked left. Starting now resets the timers for all remaining players.'
+            : 'Results are optional. You can skip them and start the next round.'}
+        </p>
         <div className="mt-4 space-y-3">
           {draft.map((entry, index) => (
             <div key={entry.session_player_id || entry.player_id || index} className="rounded-xl border border-white/10 bg-black/30 p-3">

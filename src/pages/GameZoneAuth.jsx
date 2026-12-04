@@ -167,6 +167,7 @@ export default function GameZoneAuth({ onNavigateBack, onAuthSuccess }) {
                   <User size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600" />
                   <input 
                     {...register('owner_name')} 
+                    maxLength={20}
                     placeholder="e.g. John Doe" 
                     className="w-full bg-[#020208]/60 text-xs text-white placeholder-slate-700 pl-10 pr-4 py-3.5 rounded-xl border border-white/5 focus:border-[#00F0FF]/30 focus:outline-none transition-all duration-200" 
                   />

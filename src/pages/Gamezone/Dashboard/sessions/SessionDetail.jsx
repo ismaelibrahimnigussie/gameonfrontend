@@ -17,7 +17,7 @@ import { OverviewPanel, PlayerChips, PricingPanel, RoundsPanel } from './Session
 const DETAIL_TABS = [
   { id: 'overview', label: 'Overview', icon: LayoutGrid },
   { id: 'rounds', label: 'Rounds', icon: History },
-  { id: 'pricing', label: 'Pricing', icon: Receipt },
+  { id: 'pricing', label: 'Payment', icon: Receipt },
 ];
 
 export function SessionDetail({
@@ -30,6 +30,11 @@ export function SessionDetail({
   expandedRoundNumber,
   setExpandedRoundNumber,
   canManageSessions,
+  canRecordPayments = false,
+  gamerMode = false,
+  requestEndMode = gamerMode,
+  roundAdvanceMode = 'manual',
+  onRoundAdvanceModeChange,
   transferReminder,
   isPending,
   runAction,
@@ -44,22 +49,25 @@ export function SessionDetail({
   onPauseSession,
   onResumeSession,
   onEndSession,
+  onPayUnpaidSession,
   onAddExtraTime,
   onBack,
 }) {
   const status = String(session.status || '').toLowerCase();
-  const config = STATUS_CONFIG[status] || STATUS_CONFIG.waiting;
+  const awaitingPayment = Boolean(session.awaiting_payment);
+  const config = awaitingPayment ? STATUS_CONFIG.awaiting_payment : STATUS_CONFIG[status] || STATUS_CONFIG.waiting;
   const id = sessionKey(session);
   const remaining = getRemainingTime(session, now);
   const totalSeconds = getTotalSeconds(session);
   const urgency = getTimeUrgency(session, now);
   const isTimeUp = remaining === 0 && status === 'playing';
-  const canAdvanceRound = remaining === 0 && (status === 'playing' || status === 'paused');
+  const canAdvanceRound = !awaitingPayment && remaining === 0 && (status === 'playing' || status === 'paused');
   const pricing = getSessionPricing(session);
   const playerNames = getPlayerNames(session);
   const players = getSessionPlayers(session);
-  const canTransferPlayers = remaining === 0 && ['playing', 'paused'].includes(status) && players.length > 0;
-  const canAddFlexiblePlayer = String(session.mode || '').toLowerCase() === 'flexible' && status === 'playing';
+  const canTransferPlayers = !awaitingPayment && remaining === 0 && ['playing', 'paused'].includes(status) && players.length > 0;
+  const canAddPlayer = !awaitingPayment && (status === 'waiting'
+    || (String(session.mode || '').toLowerCase() === 'flexible' && status === 'playing'));
   const hasTransferReminder = String(transferReminder?.session_id || '') === String(id);
   const extraTimeCount = Math.max(Number(session.extra_time_count || 0), 0);
   const playerCount = Math.max(Number(session.player_count || playerNames.length || 0), 0);
@@ -69,7 +77,7 @@ export function SessionDetail({
   const timerColor = urgency === 'critical' ? 'text-rose-400' : urgency === 'warn' ? 'text-amber-300' : 'text-[#00F0FF]';
 
   return (
-    <div className="space-y-5 animate-fadeIn max-w-3xl mx-auto pt-16 lg:pt-0 pb-24 lg:pb-0">
+    <div className="space-y-5 animate-fadeIn max-w-3xl mx-auto pt-3 lg:pt-0 pb-24 lg:pb-0">
       <button type="button" onClick={onBack} className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-[#00F0FF] transition-colors rounded-lg px-1 -ml-1">
         <ArrowLeft size={18} /> Back to sessions
       </button>
@@ -84,6 +92,7 @@ export function SessionDetail({
         </div>
         <h2 className="text-xl sm:text-2xl font-bold text-white truncate">{gameLabel}</h2>
         <p className="text-sm text-slate-400">{session.station_name || 'Station'}</p>
+        {session.material_name && <p className="mt-1 text-xs text-cyan-200">Playing with: {session.material_name}</p>}
         <div className="mt-5">
           <div className="flex items-end justify-between gap-3">
             <p className="text-xs text-slate-500">{status === 'waiting' ? 'Time budget' : 'Time remaining'}</p>
@@ -104,15 +113,43 @@ export function SessionDetail({
             {playerCount || playerNames.length || 0} player{(playerCount || playerNames.length || 0) === 1 ? '' : 's'}
             <ChevronDown size={12} className={`transition-transform ${playersExpanded ? 'rotate-180' : ''}`} />
           </button>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200">
+          {!gamerMode && <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200">
             <Coins size={13} className="text-amber-400" /> {pricing.totalPaid} Br
-          </span>
+          </span>}
           {roundCount > 0 && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200">
               <SkipForward size={13} className="text-violet-300" /> {roundCount} round{roundCount === 1 ? '' : 's'}
             </span>
           )}
         </div>
+
+        {!['finished', 'cancelled'].includes(status) && !awaitingPayment && (
+          <div className="mt-4 flex flex-col gap-2 border-t border-white/5 pt-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-xs font-semibold text-slate-200">Round switching</p>
+              <p className="mt-0.5 text-[11px] text-slate-500">
+                {roundAdvanceMode === 'auto' ? 'Start the next round when time expires' : 'Choose when to start the next round'}
+              </p>
+            </div>
+            <div className="inline-flex w-fit rounded-lg border border-white/10 bg-black/30 p-1" role="group" aria-label="Round switching mode">
+              {[
+                { id: 'manual', label: 'Manual' },
+                { id: 'auto', label: 'Auto' },
+              ].map((mode) => (
+                <button
+                  key={mode.id}
+                  type="button"
+                  onClick={() => onRoundAdvanceModeChange?.(mode.id)}
+                  disabled={!canManageSessions}
+                  aria-pressed={roundAdvanceMode === mode.id}
+                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${roundAdvanceMode === mode.id ? 'bg-[#00F0FF] text-black' : 'text-slate-400 hover:bg-white/5 hover:text-white'}`}
+                >
+                  {mode.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {playersExpanded && (
           <PlayerChips
@@ -123,9 +160,9 @@ export function SessionDetail({
             status={status}
             now={now}
             canTransferPlayers={canTransferPlayers}
-            canAddFlexiblePlayer={canAddFlexiblePlayer}
+            canAddPlayer={canAddPlayer}
             canManageSessions={canManageSessions}
-            onViewPlayerProfile={onViewPlayerProfile}
+            onViewPlayerProfile={gamerMode ? undefined : onViewPlayerProfile}
             onLeaveFlexiblePlayer={onLeaveFlexiblePlayer}
             onTransferPlayer={onTransferPlayer}
             onAddPlayerToSession={onAddPlayerToSession}
@@ -182,7 +219,11 @@ export function SessionDetail({
           remaining={remaining}
           canAdvanceRound={canAdvanceRound}
           canManageSessions={canManageSessions}
+          canRecordPayments={canRecordPayments}
           pricing={pricing}
+          awaitingPayment={awaitingPayment}
+          gamerMode={gamerMode}
+          requestEndMode={requestEndMode}
           gameLabel={gameLabel}
           isPending={isPending}
           runAction={runAction}
@@ -196,10 +237,23 @@ export function SessionDetail({
         />
       )}
       {detailTab === 'rounds' && (
-        <RoundsPanel rounds={rounds} expandedRoundNumber={expandedRoundNumber} setExpandedRoundNumber={setExpandedRoundNumber} />
+        <RoundsPanel
+          rounds={rounds}
+          sessionPlayers={players}
+          sessionPayments={session.session_payments || []}
+          expandedRoundNumber={expandedRoundNumber}
+          setExpandedRoundNumber={setExpandedRoundNumber}
+        />
       )}
       {detailTab === 'pricing' && (
-        <PricingPanel session={session} pricing={pricing} extraTimeCount={extraTimeCount} gameLabel={gameLabel} />
+        <PricingPanel
+          session={session}
+          pricing={pricing}
+          extraTimeCount={extraTimeCount}
+          gameLabel={gameLabel}
+          canRecordPayments={canRecordPayments}
+          onPayUnpaid={onPayUnpaidSession}
+        />
       )}
     </div>
   );

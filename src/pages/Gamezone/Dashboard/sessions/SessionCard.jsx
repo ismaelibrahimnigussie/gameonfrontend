@@ -17,6 +17,8 @@ export function SessionCard({
   now,
   selected,
   canManageSessions,
+  gamerMode = false,
+  requestEndMode = gamerMode,
   isPending,
   onOpen,
   onToggleSelect,
@@ -32,7 +34,8 @@ export function SessionCard({
   onRequestDelete,
 }) {
   const status = String(session.status || '').toLowerCase();
-  const config = STATUS_CONFIG[status] || STATUS_CONFIG.waiting;
+  const awaitingPayment = Boolean(session.awaiting_payment);
+  const config = awaitingPayment ? STATUS_CONFIG.awaiting_payment : STATUS_CONFIG[status] || STATUS_CONFIG.waiting;
   const id = sessionKey(session);
   const remaining = getRemainingTime(session, now);
   const totalSeconds = getTotalSeconds(session);
@@ -50,16 +53,19 @@ export function SessionCard({
 
   let primary = null;
   if (status === 'waiting') primary = { icon: Play, label: 'Start', tone: 'primary', key: 'start', fn: onStartSession, msg: 'Round started' };
-  else if (status === 'paused') primary = { icon: RotateCcw, label: 'Resume', tone: 'primary', key: 'resume', fn: onResumeSession, msg: 'Session resumed' };
+  else if (status === 'paused' && !awaitingPayment) primary = { icon: RotateCcw, label: 'Resume', tone: 'primary', key: 'resume', fn: onResumeSession, msg: 'Session resumed' };
   else if (status === 'playing' && canAdvanceRound) primary = { icon: SkipForward, label: 'New round', tone: 'accentSolid', key: 'continue', fn: onContinueSession, msg: 'New round started' };
 
-  const menuItems = [
-    status === 'playing' && { label: 'Pause', icon: Pause, onClick: () => runAction(onPauseSession, id, 'pause', 'Session paused') },
-    ['playing', 'paused', 'waiting'].includes(status) && { label: 'Add extra time', icon: Plus, onClick: () => runAction(onAddExtraTime, id, 'extra', 'Extra time added') },
-    ['playing', 'paused'].includes(status) && { label: 'End session', icon: SquareStop, onClick: () => runAction(onEndSession, id, 'end', 'Session ended') },
-    !['finished', 'cancelled'].includes(status) && { label: 'Cancel session', icon: Ban, danger: true, onClick: () => onRequestCancel(id, gameLabel) },
+  const allMenuItems = [
+    !awaitingPayment && status === 'playing' && { label: 'Pause', icon: Pause, onClick: () => runAction(onPauseSession, id, 'pause', 'Session paused') },
+    !awaitingPayment && ['playing', 'paused', 'waiting'].includes(status) && { label: 'Add extra time', icon: Plus, onClick: () => runAction(onAddExtraTime, id, 'extra', 'Extra time added') },
+    ['playing', 'paused'].includes(status) && (!awaitingPayment || !requestEndMode) && { label: awaitingPayment ? 'Finish session' : requestEndMode ? 'Request end' : 'End session', icon: SquareStop, onClick: () => runAction(onEndSession, id, 'end') },
+    !awaitingPayment && !['finished', 'cancelled'].includes(status) && { label: 'Cancel session', icon: Ban, danger: true, onClick: () => onRequestCancel(id, gameLabel) },
     { label: 'Delete session', icon: Trash2, danger: true, onClick: () => onRequestDelete(id, gameLabel) },
   ].filter(Boolean);
+  const menuItems = gamerMode
+    ? allMenuItems.filter((item) => item.label !== 'Delete session')
+    : allMenuItems;
 
   return (
     <div
@@ -72,14 +78,14 @@ export function SessionCard({
       }`}
     >
       <div className="flex items-start gap-2.5">
-        <input
+        {!gamerMode && <input
           type="checkbox"
           checked={selected}
           onClick={(event) => event.stopPropagation()}
           onChange={() => onToggleSelect(id)}
           aria-label={`Select session ${id}`}
           className="mt-1.5 h-4 w-4 accent-[#00F0FF] shrink-0"
-        />
+        />}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${config.bg} ${config.color}`}>
@@ -90,7 +96,7 @@ export function SessionCard({
           </div>
           <h3 className="text-sm sm:text-base font-bold text-white truncate mt-1 group-hover:text-[#00F0FF] transition-colors">{gameLabel}</h3>
           <p className="text-xs text-slate-400 truncate">{session.station_name || 'Station'}</p>
-          {players.length > 0 && typeof onViewPlayerProfile === 'function' && (
+          {players.length > 0 && !gamerMode && typeof onViewPlayerProfile === 'function' && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {players.map((player, index) => {
                 const playerLabel = player?.nickname || player?.username || `Player ${player?.player_id || index + 1}`;
@@ -126,7 +132,7 @@ export function SessionCard({
       <div className="mt-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-3 text-xs text-slate-400 min-w-0">
           <span className="inline-flex items-center gap-1"><Users size={12} className="text-cyan-300" /> {playerCount || playerNames.length || 0}</span>
-          <span className="inline-flex items-center gap-1"><Coins size={12} className="text-amber-400" /> {pricing.totalPaid} Br</span>
+          {!gamerMode && <span className="inline-flex items-center gap-1"><Coins size={12} className="text-amber-400" /> {pricing.totalPaid} Br</span>}
         </div>
         {primary ? (
           <button

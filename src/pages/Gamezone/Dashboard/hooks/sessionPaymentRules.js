@@ -12,6 +12,45 @@ export function unpaidRounds(session) {
   return rounds;
 }
 
+export function unpaidPlayerRounds(session) {
+  const payments = (session?.session_payments || []).filter(
+    (payment) => String(payment.payment_status || '').toLowerCase() === 'paid'
+  );
+  if (payments.some((payment) => payment.round_number == null && payment.session_player_id == null)) {
+    return [];
+  }
+
+  const rounds = Array.isArray(session?.rounds) && session.rounds.length > 0
+    ? session.rounds
+    : Array.from({ length: Math.max(Number(session?.play_amount || 0), 0) }, (_, index) => ({
+      round_number: index + 1,
+      players: session?.players || [],
+    }));
+  const byPlayer = new Map();
+  for (const round of rounds) {
+    const roundNumber = Number(round.round_number ?? round.roundNumber);
+    if (!Number.isInteger(roundNumber) || roundNumber < 1) continue;
+    const players = Array.isArray(round.players) && round.players.length > 0
+      ? round.players
+      : (session?.players || []);
+    for (const player of players) {
+      const playerId = player?.player_id;
+      const sessionPlayerId = player?.session_player_id;
+      if (playerId == null || sessionPlayerId == null) continue;
+      const isPaid = payments.some((payment) => (
+        Number(payment.session_player_id) === Number(sessionPlayerId)
+        && Number(payment.round_number) === roundNumber
+      ));
+      if (isPaid) continue;
+      const key = String(playerId);
+      const current = byPlayer.get(key) || { player, rounds: [] };
+      current.rounds.push(roundNumber);
+      byPlayer.set(key, current);
+    }
+  }
+  return [...byPlayer.values()];
+}
+
 function roundCharge(session, rounds) {
   return (Number(session.main_price || 0) * rounds.length)
     + (Math.max(Number(session.extra_time_count || 0), 0) * Number(session.extra_price || 0));
@@ -39,7 +78,7 @@ function queuedPlayer(playerId, playerOverride, previousData, modalData) {
   return null;
 }
 
-export function queueRoundPayment(prev, session, rounds, playerOverride, keepSelectionOpen) {
+export function queueRoundPayment(prev, session, rounds, playerOverride, keepSelectionOpen, finalizeSession = false) {
   const isPaymentModal = prev.type === 'session-payment' && prev.data?.action === 'player-rounds';
   const previousData = (isPaymentModal || prev.data?.payment_entries) ? prev.data : {};
   const playerId = session.player_id;
@@ -62,6 +101,7 @@ export function queueRoundPayment(prev, session, rounds, playerOverride, keepSel
     data: {
       ...previousData,
       ...(keepSelectionOpen ? {} : { action: 'player-rounds' }),
+      finalize_session: Boolean(previousData.finalize_session || finalizeSession),
       session,
       player,
       player_id: playerId,

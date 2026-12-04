@@ -2,11 +2,14 @@ import { CheckCircle2, ChevronRight, Clock3, CreditCard, Edit3, Loader2, Package
 import { pickZoneId } from '../constants';
 import { Badge } from './ui';
 
-export const ZoneRow = ({ zone, onClick }) => {
+export const ZoneRow = ({ zone, selected, onToggleSelect, onClick }) => {
   const zoneId = pickZoneId(zone);
   const isVerified = Boolean(zone.is_verified === 1 || zone.is_verified === true);
   return (
     <tr onClick={onClick} className="hover:bg-slate-50 cursor-pointer transition-colors border-b border-slate-100 last:border-0">
+      <td className="px-5 py-4" onClick={(event) => event.stopPropagation()}>
+        <input type="checkbox" checked={selected} onChange={onToggleSelect} aria-label={`Select ${zone.zone_name || `zone ${zoneId}`}`} />
+      </td>
       <td className="px-5 py-4">
         <div className="flex items-center gap-3">
           <div className={`h-10 w-10 rounded-xl flex items-center justify-center text-sm font-bold flex-shrink-0 ${isVerified ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
@@ -36,12 +39,14 @@ export const ZoneRow = ({ zone, onClick }) => {
   );
 };
 
-export const ZoneCard = ({ zone, onClick }) => {
+export const ZoneCard = ({ zone, selected, onToggleSelect, onClick }) => {
   const zoneId = pickZoneId(zone);
   const isVerified = Boolean(zone.is_verified === 1 || zone.is_verified === true);
   return (
-    <button onClick={onClick} className="w-full text-left rounded-2xl border border-slate-200 bg-white p-4 transition-all active:scale-[0.98] hover:border-slate-300 hover:shadow-sm">
-      <div className="flex items-start gap-3">
+    <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:border-slate-300 hover:shadow-sm">
+      <input type="checkbox" checked={selected} onChange={onToggleSelect} aria-label={`Select ${zone.zone_name || `zone ${zoneId}`}`} className="mt-1" />
+      <button onClick={onClick} className="min-w-0 flex-1 text-left">
+        <div className="flex items-start gap-3">
         <div className={`h-12 w-12 rounded-xl flex items-center justify-center text-base font-bold flex-shrink-0 ${isVerified ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
           {zone.zone_name?.[0]?.toUpperCase() || 'Z'}
         </div>
@@ -58,8 +63,9 @@ export const ZoneCard = ({ zone, onClick }) => {
             <span className="text-sm font-bold text-slate-900">{Number(zone.balance || 0).toLocaleString()} Br</span>
           </div>
         </div>
-      </div>
-    </button>
+        </div>
+      </button>
+    </div>
   );
 };
 

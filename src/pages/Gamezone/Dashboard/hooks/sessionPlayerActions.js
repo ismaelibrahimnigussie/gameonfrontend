@@ -47,7 +47,7 @@ export function createPlayerSessionActions(kit) {
 
     await openPlayerPicker({
       type: 'transfer-player',
-      data: { session, player, target_station_id: nextStationId, replacement_player_id: '' },
+      data: { session, player, target_station_id: nextStationId, replacement_player_id: '', material_id: '' },
       setCandidates: setTransferCandidates,
       setLoading: setTransferLoading,
       stationId: currentStationId || nextStationId,
@@ -134,7 +134,7 @@ export function createPlayerSessionActions(kit) {
   const handleLeaveFlexiblePlayer = async (session, player) => {
     const playId = sessionKey(session);
     if (!playId || !player?.player_id) return;
-    await applyZoneSession(
+    return applyZoneSession(
       () => SessionAPI.leaveZonePlayerFromSession(playId, { player_id: Number(player.player_id) }),
       { successMessage: 'Player left the session', errorMessage: 'Failed to remove player' }
     );
@@ -157,6 +157,7 @@ export function createPlayerSessionActions(kit) {
         player_id: Number(transferPlayer.player_id),
         session_id: Number(sessionKey(transferSession)),
         replacement_player_id: Number(replacementPlayerId),
+        material_id: modal.data?.material_id ? Number(modal.data.material_id) : null,
       }));
       const pendingSessionId = sessionKey(updatedPlayer?.pending_session) || null;
       const targetStationName = stationNameOf(stations, targetStationId, 'the selected station');

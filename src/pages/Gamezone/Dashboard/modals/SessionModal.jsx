@@ -1,6 +1,9 @@
+import { useEffect, useState } from 'react';
 import { Loader2, QrCode, X } from 'lucide-react';
 import QRCode from 'react-qr-code';
 import SearchableDropdown from '../../components/SearchableDropdown';
+import StationAPI from '../../../../api/modules/stations.api';
+import { getApiErrorMessage, unwrapList } from '../../../../lib/http';
 import { SessionSetupFields } from './SessionFormSections';
 
 export default function SessionModal({ d }) {
@@ -28,6 +31,42 @@ export default function SessionModal({ d }) {
     handleCreateSession,
     handleStartSession,
   } = d;
+  const [stationMaterials, setStationMaterials] = useState([]);
+  const [materialsLoading, setMaterialsLoading] = useState(false);
+  const [materialsError, setMaterialsError] = useState('');
+  const availableMaterials = stationMaterials.filter((material) => (
+    String(material.status || '').toLowerCase() === 'available' && Number(material.quantity) > 0
+  ));
+  const stationId = newSession.station_id || selectedSessionDetail?.station_id || modal.data?.station_id || '';
+
+  useEffect(() => {
+    if (modal.type !== 'session' || !stationId) {
+      setStationMaterials([]);
+      setMaterialsLoading(false);
+      setMaterialsError('');
+      return undefined;
+    }
+
+    let active = true;
+    setStationMaterials([]);
+    setMaterialsLoading(true);
+    setMaterialsError('');
+    StationAPI.getMaterials(stationId)
+      .then((response) => {
+        if (!active) return;
+        setStationMaterials(unwrapList(response));
+      })
+      .catch((error) => {
+        if (active) setMaterialsError(getApiErrorMessage(error, 'Could not load station materials.'));
+      })
+      .finally(() => {
+        if (active) setMaterialsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [modal.type, stationId]);
 
   return (
     <>
@@ -132,6 +171,7 @@ export default function SessionModal({ d }) {
                         ...prev,
                         detail_id: nextValue,
                         station_id: detail?.station_id ? String(detail.station_id) : prev.station_id,
+                        player_material_ids: [],
                         player_count: prev.assign_random_player ? nextPlayerCount : prev.player_count,
                         player_nicknames: prev.assign_random_player ? nextNicknames : prev.player_nicknames
                       }));
@@ -151,7 +191,15 @@ export default function SessionModal({ d }) {
                   <SearchableDropdown
                     label="Station"
                     value={newSession.station_id}
-                    onChange={(nextValue) => setNewSession((prev) => ({ ...prev, station_id: nextValue }))}
+                    onChange={(nextValue) => {
+                      const stationDetail = gameDetails.find((detail) => String(detail.station_id) === String(nextValue));
+                      setNewSession((prev) => ({
+                        ...prev,
+                        station_id: nextValue,
+                        detail_id: stationDetail?.id ? String(stationDetail.id) : '',
+                        player_material_ids: [],
+                      }));
+                    }}
                     options={stations.map((station) => ({
                       value: station.id,
                       label: station.station_name,
@@ -161,6 +209,19 @@ export default function SessionModal({ d }) {
                     searchPlaceholder="Search stations..."
                   />
                 </>
+              )}
+
+              {newSession.assign_random_player && stationId && materialsLoading && (
+                <p className="text-xs text-slate-400">Loading station materials...</p>
+              )}
+              {newSession.assign_random_player && materialsError && (
+                <p role="alert" className="text-xs text-rose-300">{materialsError}</p>
+              )}
+              {newSession.assign_random_player && !materialsLoading && !materialsError && stationMaterials.length > 0 && availableMaterials.length === 0 && (
+                <p role="alert" className="text-xs text-amber-200">This station has materials, but none are available for a new session.</p>
+              )}
+              {newSession.assign_random_player && availableMaterials.length > 0 && (
+                <p className="text-xs text-slate-400">Choose one available material for each player below.</p>
               )}
 
               {isQuickPlayLocked && (
@@ -185,6 +246,7 @@ export default function SessionModal({ d }) {
                 plannedRoundPrice={plannedRoundPrice}
                 manualPlayerCandidates={manualPlayerCandidates}
                 manualPlayerLoading={manualPlayerLoading}
+                availableMaterials={newSession.assign_random_player ? availableMaterials : []}
               />
               {!newSession.assign_random_player && (
                 <div className="rounded-2xl border border-white/10 bg-black/20 p-4 space-y-3">
@@ -209,7 +271,16 @@ export default function SessionModal({ d }) {
 
               <button
                 type="submit"
-                disabled={isSubmitting || (newSession.assign_random_player && !canCreateRandomSession)}
+                disabled={isSubmitting || (newSession.assign_random_player && (
+                  !canCreateRandomSession
+                  || materialsLoading
+                  || Boolean(materialsError && stationId)
+                  || (stationMaterials.length > 0 && availableMaterials.length === 0)
+                  || (availableMaterials.length > 0 && (
+                    newSession.player_material_ids?.length !== Number(newSession.player_count || 1)
+                    || newSession.player_material_ids.some((materialId) => !materialId)
+                  ))
+                ))}
                 className="w-full bg-[#00F0FF] rounded-xl py-3 text-black font-bold text-xs active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center gap-2 mt-2"
               >
                 {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : (newSession.assign_random_player ? 'Create Session' : 'Generate Invite QR')}

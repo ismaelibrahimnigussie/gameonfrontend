@@ -1,5 +1,8 @@
+import { useEffect, useState } from 'react';
 import { Loader2, X } from 'lucide-react';
 import SearchableDropdown from '../../components/SearchableDropdown';
+import StationAPI from '../../../../api/modules/stations.api';
+import { getApiErrorMessage, unwrapList } from '../../../../lib/http';
 
 export default function TransferPlayerModal({ d }) {
   const {
@@ -13,6 +16,41 @@ export default function TransferPlayerModal({ d }) {
     closeModal,
     confirmTransferPlayer,
   } = d;
+  const targetStationId = modal.data?.target_station_id || '';
+  const [stationMaterials, setStationMaterials] = useState([]);
+  const [materialsLoading, setMaterialsLoading] = useState(false);
+  const [materialsError, setMaterialsError] = useState('');
+  const availableMaterials = stationMaterials.filter((material) => (
+    material.status === 'Available' && Number(material.quantity) > 0
+  ));
+
+  useEffect(() => {
+    if (modal.type !== 'transfer-player' || !targetStationId) {
+      setStationMaterials([]);
+      setMaterialsLoading(false);
+      setMaterialsError('');
+      return undefined;
+    }
+
+    let active = true;
+    setStationMaterials([]);
+    setMaterialsLoading(true);
+    setMaterialsError('');
+    StationAPI.getMaterials(targetStationId)
+      .then((response) => {
+        if (active) setStationMaterials(unwrapList(response));
+      })
+      .catch((error) => {
+        if (active) setMaterialsError(getApiErrorMessage(error, 'Could not load destination materials.'));
+      })
+      .finally(() => {
+        if (active) setMaterialsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [modal.type, targetStationId]);
 
   return (
     <>
@@ -51,7 +89,8 @@ export default function TransferPlayerModal({ d }) {
                   ...prev,
                   data: {
                     ...prev.data,
-                    target_station_id: nextValue
+                    target_station_id: nextValue,
+                    material_id: ''
                   }
                 }))}
                 options={stations
@@ -64,6 +103,32 @@ export default function TransferPlayerModal({ d }) {
                 placeholder="Select station"
                 searchPlaceholder="Search stations..."
               />
+              {materialsLoading && <p className="text-xs text-slate-400">Loading destination materials...</p>}
+              {materialsError && <p role="alert" className="text-xs text-rose-300">{materialsError}</p>}
+              {!materialsLoading && !materialsError && availableMaterials.length > 0 && (
+                <label className="block text-xs text-slate-400">
+                  Material for the new session
+                  <select
+                    required
+                    value={modal.data?.material_id || ''}
+                    onChange={(event) => setModal((prev) => ({
+                      ...prev,
+                      data: { ...prev.data, material_id: event.target.value }
+                    }))}
+                    className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#111116] px-3 py-2.5 text-sm text-white outline-none focus:border-cyan-300/40"
+                  >
+                    <option value="">Select a material</option>
+                    {availableMaterials.map((material) => (
+                      <option key={material.material_id} value={material.material_id}>
+                        {material.material_name} · {material.quantity} available
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {!materialsLoading && !materialsError && stationMaterials.length > 0 && availableMaterials.length === 0 && (
+                <p role="alert" className="text-xs text-amber-200">This station has no materials available for a new session.</p>
+              )}
               <p className="text-[11px] text-slate-400">
                 The player record will move to the selected station, the original session will get a replacement, and a new waiting session will be created there.
               </p>
@@ -100,7 +165,7 @@ export default function TransferPlayerModal({ d }) {
               <button
                 type="button"
                 onClick={confirmTransferPlayer}
-                disabled={isSubmitting || transferLoading || !modal.data?.target_station_id || !modal.data?.replacement_player_id}
+                disabled={isSubmitting || transferLoading || materialsLoading || Boolean(materialsError && targetStationId) || !targetStationId || !modal.data?.replacement_player_id || (stationMaterials.length > 0 && availableMaterials.length === 0) || (availableMaterials.length > 0 && !modal.data?.material_id)}
                 className="flex-1 bg-[#00F0FF] rounded-xl py-3 text-black font-bold text-xs active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : 'Move Player'}

@@ -21,7 +21,6 @@ export function useLoungeBindings(auth, field) {
     isZoneAuthenticated,
     isZoneLoading,
     zoneLogout,
-    getZoneToken,
     updateZoneUser,
   } = auth;
   const {
@@ -59,6 +58,10 @@ export function useLoungeBindings(auth, field) {
 
   const getZoneId = useCallback(() => resolveZoneId(targetProfile), [targetProfile]);
   const zoneId = getZoneId();
+  const currentRole = String(zoneInfo?.role || targetProfile?.role || '').toLowerCase();
+  const canManageZone = ['owner', 'game_zone', 'manager'].includes(currentRole);
+  const staffMode = currentRole === 'staff';
+  const gamerMode = currentRole === 'gamer';
 
   const selectedSessionDetail = useMemo(
     () => gameDetails.find((detail) => String(detail.id) === String(newSession.detail_id)) || null,
@@ -86,8 +89,11 @@ export function useLoungeBindings(auth, field) {
     [zoneInfo, targetProfile]
   );
 
-  const canManage = isVerified;
-  const canCreateRandomSession = isVerified && Number(creditBalance || 0) > 0;
+  const canManage = isVerified && canManageZone;
+  const canEditStations = isVerified && (canManageZone || staffMode);
+  const canManageProfile = canManageZone;
+  const canManageRoles = canManageZone;
+  const canCreateRandomSession = isVerified && (canManageZone || gamerMode) && Number(creditBalance || 0) > 0;
   const sessionLockMessage = !isVerified
     ? 'Verify your zone to manage play sessions.'
     : Number(creditBalance || 0) <= 0
@@ -95,13 +101,9 @@ export function useLoungeBindings(auth, field) {
       : '';
 
   const setupAuth = useCallback(() => {
-    return Boolean(
-      getZoneToken()
-      || targetProfile?.token
-      || targetProfile?.access_token
-      || localStorage.getItem('gamezone_token'),
-    );
-  }, [targetProfile, getZoneToken]);
+    // The JWT is HttpOnly; a persisted zone profile indicates a completed login.
+    return Boolean(isZoneAuthenticated && targetProfile);
+  }, [isZoneAuthenticated, targetProfile]);
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
@@ -267,6 +269,12 @@ export function useLoungeBindings(auth, field) {
     sessionInviteCode,
     isVerified,
     canManage,
+    canEditStations,
+    canManageProfile,
+    canManageRoles,
+    currentRole,
+    staffMode,
+    gamerMode,
     canCreateRandomSession,
     sessionLockMessage,
     ...stationSnapshot(stations),

@@ -86,6 +86,10 @@ export function createCatalogActions(lounge) {
           { ...created, gameName: game?.game_name || 'Unknown', gameId: data.game_id }
         ]);
         setNewStation({ game_id: '', station_name: '', status: 'Available' });
+        setModal({
+          type: 'materials',
+          data: { ...created, gameName: game?.game_name || 'Unknown', gameId: data.game_id }
+        });
       } else if (type === 'detail') {
         setGameDetails((prev) => [...prev, created]);
 
@@ -132,7 +136,7 @@ export function createCatalogActions(lounge) {
         return;
       }
 
-      setModal({ type: null, data: null });
+      if (type !== 'station') setModal({ type: null, data: null });
       showToast(successMsg);
     } catch (err) {
       const validationErrors = err?.response?.data?.errors

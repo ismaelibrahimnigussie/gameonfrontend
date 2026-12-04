@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Gamepad2, Plus, QrCode, RefreshCw, Search, ShieldAlert, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { Gamepad2, Plus, QrCode, Search, ShieldAlert, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import { SessionCard } from './SessionCard';
 import {
   SORT_OPTIONS,
@@ -25,10 +25,11 @@ export function SessionBoard({
   selectedIds,
   setSelectedIds,
   canManageSessions,
+  gamerMode = false,
+  requestEndMode = gamerMode,
   sessionLockMessage,
   isRefreshing,
   onAddSession,
-  onRefresh,
   onViewPlayerProfile,
   isPending,
   runAction,
@@ -115,7 +116,7 @@ export function SessionBoard({
   const activeFilterCount = (dayFilter !== 'all' ? 1 : 0) + (sortBy !== 'priority' ? 1 : 0);
 
   return (
-    <div className="space-y-4 animate-fadeIn pt-16 lg:pt-0 pb-20 lg:pb-0">
+    <div className="space-y-4 animate-fadeIn pt-3 lg:pt-0 pb-20 lg:pb-0">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
@@ -129,7 +130,7 @@ export function SessionBoard({
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      {!gamerMode && <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/10 p-4">
           <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-200">Revenue collected</p>
           <p className="mt-1 text-2xl font-black text-white">{revenueSummary.amount.toLocaleString()} <span className="text-sm font-semibold text-emerald-200">Br</span></p>
@@ -145,7 +146,7 @@ export function SessionBoard({
           <p className="mt-1 text-lg font-bold text-white">{revenueSummary.date}</p>
           <p className="mt-1 text-[10px] text-slate-500">Based on the date filter above</p>
         </div>
-      </div>
+      </div>}
 
       <div className="bg-black/40 rounded-2xl p-2 sm:p-3 border border-white/10">
         <div className="flex items-center gap-2 flex-wrap">
@@ -200,15 +201,12 @@ export function SessionBoard({
                 </>
               )}
             </div>
-            <button type="button" onClick={onRefresh} disabled={isRefreshing} aria-label="Refresh sessions" className="p-2 text-slate-500 hover:text-[#00F0FF] hover:bg-white/5 rounded-lg transition shrink-0">
-              <RefreshCw size={14} className={isRefreshing ? 'animate-spin text-[#00F0FF]' : ''} />
-            </button>
           </div>
         </div>
         {(dayFilter !== 'all' || filteredSessions.length > 0) && (
           <div className="mt-2 flex items-center justify-between gap-2 px-0.5">
             <p className="text-[10px] text-slate-500">{filteredSessions.length} session{filteredSessions.length === 1 ? '' : 's'} · {dayFilter === 'all' ? 'all days' : formatDateLabel(dayFilter)}</p>
-            {filteredSessions.length > 0 && (
+            {!gamerMode && filteredSessions.length > 0 && (
               <label className="flex items-center gap-1.5 text-[10px] text-slate-400 cursor-pointer select-none">
                 <input type="checkbox" checked={allVisibleSelected} onChange={toggleSelectAll} className="h-3.5 w-3.5 accent-[#00F0FF]" />
                 Select all
@@ -218,7 +216,7 @@ export function SessionBoard({
         )}
       </div>
 
-      {selectedIds.length > 0 && (
+      {!gamerMode && selectedIds.length > 0 && (
         <div className="flex items-center justify-between gap-2 rounded-xl border border-[#00F0FF]/20 bg-[#00F0FF]/10 px-3 py-2 text-xs text-[#00F0FF] animate-fadeIn">
           <span className="font-medium">{selectedIds.length} selected</span>
           <div className="flex items-center gap-2">
@@ -261,6 +259,8 @@ export function SessionBoard({
               now={now}
               selected={selectedIds.includes(String(sessionKey(session)))}
               canManageSessions={canManageSessions}
+              gamerMode={gamerMode}
+              requestEndMode={requestEndMode}
               isPending={isPending}
               onOpen={openSession}
               onToggleSelect={toggleSelectSession}

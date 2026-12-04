@@ -29,9 +29,7 @@ export const AdminAuthProvider = ({ children }) => {
         || result?.user
         || result?.profile
         || null;
-      const token = AuthAPI.admin.getToken() || result?.token;
-
-      if (token && profile) {
+      if (profile) {
         setAdminUser(profile);
         return { success: true, data: profile };
       }
@@ -54,8 +52,7 @@ export const AdminAuthProvider = ({ children }) => {
   };
 
   const adminLogout = useCallback(() => {
-    AuthAPI.admin.logout();
-    clearSession();
+    return clearSession();
   }, [clearSession]);
 
   const isSuperAdmin = Boolean(adminUser?.role === 'Super Admin' || adminUser?.is_super === true);

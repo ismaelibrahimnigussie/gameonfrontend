@@ -4,7 +4,7 @@ Follow `Dashboard/AGENTS.md`. `sessions.jsx` (the parent of this folder) owns Re
 
 ## How it fits
 
-`LoungeTabs` renders `sessions.jsx` and passes handlers from `d`. The page keeps filters, selection, the open session id, toasts, confirm, and the round-result draft. It calls `getRemainingTime` every second. When the open session is playing and the timer hits zero, it calls `onPauseSession` once per tick until the status changes.
+`LoungeTabs` renders `sessions.jsx` and passes handlers from `d`. The page keeps filters, selection, the open session id, toasts, confirm, round-advance preferences, and the round-result draft. It calls `getRemainingTime` every second. Manual mode pauses the open session at expiry. Auto mode monitors opted-in sessions, advances rounds covered by prepaid payments, and prompts for Continue, Stop, or End at the end of the prepaid plan.
 
 `SessionBoard` is the list. `SessionDetail` is the open session. Overlays (`RoundResultDialog`, `ConfirmDialog`, `ToastStack`) stay mounted for both.
 
@@ -19,6 +19,7 @@ Time, price, names, and filtering are pure functions in `sessionModel.js`. They 
 | `SessionDetail.jsx` | Back button, timer hero, player toggle, transfer reminder, detail tabs |
 | `SessionPanels.jsx` | `PlayerChips`, `OverviewPanel`, `RoundsPanel`, `PricingPanel` |
 | `RoundResultDialog.jsx` | Optional results before `onContinueSession(id, results)` |
+| `PrepaidRoundPrompt.jsx` | Continue, stop, or end after the final prepaid round |
 | `sessionUi.jsx` | `TimeBar`, `ActionButton`, `OverflowMenu`, `ConfirmDialog`, `ToastStack` |
 | `sessionModel.js` | `sessionKey`, durations, `getRemainingTime`, `getPlayerRemainingTime`, `getSessionPricing`, `getSessionPlayers`, `getSessionRounds`, `filterSessions`, `STATUS_CONFIG` |
 
@@ -30,6 +31,7 @@ Time, price, names, and filtering are pure functions in `sessionModel.js`. They 
 | Start, pause, resume, end, extra time | `runAction`, which calls the matching `handle*` with the session id |
 | New round from the detail view | opens `RoundResultDialog`, then `onContinueSession` |
 | New round from a card when time is up | `onContinueSession(id)` with no results |
+| Round switching mode | Per-session Auto/Manual preference; Auto prompts after the final prepaid round |
 | Cancel and delete | confirm dialog, then `onCancelSession` / `onDeleteSession` |
 | Player chip | `onViewPlayerProfile` |
 | Transfer or flexible leave | `onTransferPlayer`, `onLeaveFlexiblePlayer` |

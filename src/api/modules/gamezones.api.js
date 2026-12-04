@@ -33,6 +33,24 @@ class GameZoneAPI {
     return await client.put("/gamezones/profile", zoneData);
   }
 
+  static async getRoleAccounts() {
+    return await client.get("/gamezones/roles");
+  }
+
+  static async createStaffAccount(accountData) {
+    return await client.post("/gamezones/roles", accountData);
+  }
+
+  static async updateRoleAccount(accountId, accountData) {
+    return await client.patch(`/gamezones/roles/${accountId}`, accountData);
+  }
+
+  static async setStaffAccountActive(accountId, isActive) {
+    return await client.patch(`/gamezones/roles/${accountId}/active`, {
+      is_active: isActive,
+    });
+  }
+
   static async getVerifiedZones() {
     return await client.get("/gamezones/verified");
   }
@@ -51,6 +69,14 @@ class GameZoneAPI {
 
   static async updateZone(id, zoneData) {
     return await client.put(`/gamezones/${id}`, zoneData);
+  }
+
+  static async deleteZone(id) {
+    return await client.delete(`/gamezones/${id}`);
+  }
+
+  static async deleteZones(ids) {
+    return await client.post('/gamezones/bulk-delete', { ids });
   }
 
   static async verifyZone(id) {

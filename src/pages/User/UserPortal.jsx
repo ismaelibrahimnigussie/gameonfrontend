@@ -134,8 +134,8 @@ export default function UserPortal({ authUser, onLogout }) {
     }
   };
 
-  const handleLogout = () => {
-    if (onLogout) onLogout();
+  const handleLogout = async () => {
+    if (onLogout) await onLogout();
     navigate('/');
   };
 

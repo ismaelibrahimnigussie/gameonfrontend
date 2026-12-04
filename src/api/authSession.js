@@ -22,18 +22,12 @@ const readJson = (raw) => {
 };
 
 export const getTokenForRole = (role) => {
-  const keys = ROLE_KEYS[role];
-  if (!keys) return null;
-
-  const primaryToken = localStorage.getItem(keys.TOKEN);
-  if (primaryToken) return primaryToken;
-
-  if (role === 'gamezone') {
-    return localStorage.getItem(LEGACY_KEYS.ZONE_TOKEN) || null;
-  }
-
   return null;
 };
+
+// Remove JWTs left by the previous localStorage based session implementation.
+Object.values(ROLE_KEYS).forEach(({ TOKEN }) => localStorage.removeItem(TOKEN));
+localStorage.removeItem(LEGACY_KEYS.ZONE_TOKEN);
 
 export const getProfileForRole = (role) => {
   const keys = ROLE_KEYS[role];
@@ -53,12 +47,12 @@ export const getProfileForRole = (role) => {
 export const readAuthSession = (role) => {
   const token = getTokenForRole(role);
   const profile = getProfileForRole(role);
-  if (!token || !profile) return null;
-  return { token, profile };
+  if (!profile) return null;
+  return { profile };
 };
 
 export const persistAuthSession = (role, { token, profile, exclusive = false }) => {
-  if (!ROLE_KEYS[role] || !token || !profile) return;
+  if (!ROLE_KEYS[role] || !profile) return;
 
   if (exclusive) {
     Object.keys(ROLE_KEYS).forEach((otherRole) => {
@@ -67,14 +61,11 @@ export const persistAuthSession = (role, { token, profile, exclusive = false }) 
   }
 
   const keys = ROLE_KEYS[role];
-  localStorage.setItem(keys.TOKEN, token);
-  localStorage.setItem(keys.ROLE, ROLE_LABELS[role]);
-  localStorage.setItem(keys.PROFILE, JSON.stringify(profile));
+  localStorage.removeItem(keys.TOKEN);
+;
 
   if (role === 'gamezone') {
-    localStorage.setItem(LEGACY_KEYS.ZONE_TOKEN, token);
-    localStorage.setItem(LEGACY_KEYS.GAME_ZONE_DATA, JSON.stringify(profile));
-    localStorage.setItem(LEGACY_KEYS.ACTIVE_ZONE, JSON.stringify(profile));
+    localStorage.removeItem(LEGACY_KEYS.ZONE_TOKEN);
   }
 };
 
@@ -82,18 +73,14 @@ export const setProfileForRole = (role, profile) => {
   const keys = ROLE_KEYS[role];
   if (!keys || !profile) return;
 
-  localStorage.setItem(keys.PROFILE, JSON.stringify(profile));
   if (role === 'gamezone') {
-    localStorage.setItem(LEGACY_KEYS.GAME_ZONE_DATA, JSON.stringify(profile));
-    localStorage.setItem(LEGACY_KEYS.ACTIVE_ZONE, JSON.stringify(profile));
-  }
+   }
 };
 
 export const getActiveAuthRole = () => {
-  if (getTokenForRole('admin')) return 'admin';
-  if (getTokenForRole('gamezone')) return 'gamezone';
-  if (getTokenForRole('user')) return 'user';
-  return null;
+  return localStorage.getItem(STORAGE_KEYS.ADMIN.ROLE) ? 'admin'
+    : localStorage.getItem(STORAGE_KEYS.GAME_ZONE.ROLE) ? 'gamezone'
+      : localStorage.getItem(STORAGE_KEYS.USER.ROLE) ? 'user' : null;
 };
 
 export const clearAuthRole = (role) => {

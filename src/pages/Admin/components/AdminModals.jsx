@@ -1,6 +1,6 @@
 import {
   BadgeCheck, Building2, Clock3, Coins, DollarSign, Edit3, Gift, MapPin,
-  Package, Phone, Save, Timer, UserPlus, Users, Wallet,
+  Package, Phone, Save, Timer, Trash2, UserPlus, Users, Wallet,
 } from 'lucide-react';
 import { pickZoneId, pickPackageId } from '../constants';
 import { Badge, Button, Input, Modal, Select, Textarea } from './ui';
@@ -43,6 +43,7 @@ export default function AdminModals({
   openGrantModal,
   handleZoneSave,
   handleZoneVerify,
+  handleZoneDelete,
   handleGrantCredits,
   handlePackageSave,
   handlePlayerSave,
@@ -114,6 +115,17 @@ export default function AdminModals({
                   <div className="p-6 text-center text-sm text-slate-500">No transactions yet</div>
                 )}
               </div>
+            </div>
+
+            <div className="flex justify-end border-t border-slate-100 pt-4">
+              <Button
+                variant="danger"
+                icon={Trash2}
+                loading={actionLoading === 'zone-delete'}
+                onClick={() => handleZoneDelete(selectedZoneForDetails)}
+              >
+                Delete game zone
+              </Button>
             </div>
           </div>
         )}

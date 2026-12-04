@@ -59,9 +59,11 @@ export function createSessionActionKit(lounge) {
     try {
       updateSessionState(unwrapData(await request()));
       showToast(successMessage);
+      return true;
     } catch (err) {
       showToast(getApiErrorMessage(err, errorMessage), 'error');
       if (rethrow) throw err;
+      return false;
     }
   };
 
@@ -69,8 +71,10 @@ export function createSessionActionKit(lounge) {
     setIsSubmitting(true);
     try {
       await work();
+      return true;
     } catch (err) {
       setFormError(getApiErrorMessage(err, errorMessage));
+      return false;
     } finally {
       setIsSubmitting(false);
     }
@@ -92,7 +96,7 @@ export function createSessionActionKit(lounge) {
 
   const verifiedZoneSession = (apiFn, successMessage, errorMessage, options = {}) => async (sessionId) => {
     if (!requireVerified()) return;
-    await applyZoneSession(() => apiFn(sessionId), { successMessage, errorMessage, ...options });
+    return applyZoneSession(() => apiFn(sessionId), { successMessage, errorMessage, ...options });
   };
 
   const openPlayerPicker = async ({

@@ -32,11 +32,9 @@ export const GameZoneAuthProvider = ({ children }) => {
     try {
       const result = await AuthAPI.gameZone.login(credentials);
       const profile = AuthAPI.gameZone.getProfile() || result?.data || result?.user || result?.profile || null;
-      const token = AuthAPI.gameZone.getToken() || result?.token;
-
-      if (token && profile) {
+      if (profile) {
         setZoneUser(profile);
-        return { success: true, data: profile, token };
+        return { success: true, data: profile };
       }
 
       return {
@@ -103,8 +101,7 @@ export const GameZoneAuthProvider = ({ children }) => {
   }, [setIsZoneLoading, zoneLogin]);
 
   const zoneLogout = useCallback(() => {
-    AuthAPI.gameZone.logout();
-    clearSession();
+    return clearSession();
   }, [clearSession]);
 
   const updateZoneUser = useCallback((updatedFields) => {

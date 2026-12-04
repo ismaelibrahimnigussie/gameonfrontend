@@ -9,7 +9,7 @@ export function createAdminActions({
   adminLogout, navigate,
 }) {
   const {
-    setActionLoading, setSystemCosts, setShowConfirm, setShowZoneEdit, setGrantForm, setShowGrantModal,
+    setActionLoading, setSystemCosts, setShowConfirm, setShowZoneEdit, setShowZoneDetails, setSelectedZoneId, setSelectedZoneIds, setGrantForm, setShowGrantModal,
     setPackageForm, setSelectedPackageForEdit, setShowPackageModal, setShowPlayerModal,
     setSelectedPlayerForEdit, setSelectedPlayerIds, setShowAdminModal, setSelectedAdminIds,
   } = setters;
@@ -77,6 +77,55 @@ export function createAdminActions({
           await loadDashboard(true);
         } catch {
           showMessage('Failed to update', 'error');
+          setShowConfirm(null);
+        } finally { setActionLoading(''); }
+      },
+    });
+  };
+  const handleZoneDelete = (zone) => requestConfirm({
+    title: 'Delete game zone?',
+    message: `Permanently delete "${zone.zone_name}"? Zones with games or financial records cannot be deleted.`,
+    variant: 'danger',
+    confirmLabel: 'Delete zone',
+    onConfirm: async () => {
+      setActionLoading('zone-delete');
+      try {
+        await GameZoneAPI.deleteZone(pickZoneId(zone));
+        setSelectedZoneIds((current) => current.filter((id) => Number(id) !== Number(pickZoneId(zone))));
+        if (String(pickZoneId(zone)) === String(selectedZoneId)) setSelectedZoneId('');
+        setShowZoneDetails(false);
+        setShowConfirm(null);
+        showMessage('Game zone deleted successfully', 'success');
+        await loadDashboard(true);
+      } catch (err) {
+        showMessage(getApiErrorMessage(err, 'Failed to delete game zone'), 'error');
+        setShowConfirm(null);
+      } finally { setActionLoading(''); }
+    },
+  });
+  const handleZonesDelete = (ids) => {
+    const zoneIds = [...new Set((Array.isArray(ids) ? ids : []).map(Number).filter((id) => Number.isInteger(id) && id > 0))];
+    if (zoneIds.length === 0) return;
+
+    requestConfirm({
+      title: `Delete ${zoneIds.length} game zone${zoneIds.length === 1 ? '' : 's'}?`,
+      message: 'Selected zones with games or financial records cannot be deleted. If any zone is blocked, none will be deleted.',
+      variant: 'danger',
+      confirmLabel: 'Delete selected',
+      onConfirm: async () => {
+        setActionLoading('zones-delete');
+        try {
+          await GameZoneAPI.deleteZones(zoneIds);
+          setSelectedZoneIds([]);
+          if (zoneIds.includes(Number(selectedZoneId))) setSelectedZoneId('');
+          if (selectedZoneForDetails && zoneIds.includes(Number(pickZoneId(selectedZoneForDetails)))) {
+            setShowZoneDetails(false);
+          }
+          setShowConfirm(null);
+          showMessage(`Deleted ${zoneIds.length} game zone${zoneIds.length === 1 ? '' : 's'}`, 'success');
+          await loadDashboard(true);
+        } catch (err) {
+          showMessage(getApiErrorMessage(err, 'Failed to delete selected game zones'), 'error');
           setShowConfirm(null);
         } finally { setActionLoading(''); }
       },
@@ -281,15 +330,15 @@ export function createAdminActions({
       message: 'Are you sure you want to sign out?',
       variant: 'warning',
       confirmLabel: 'Sign Out',
-      onConfirm: () => {
-        adminLogout();
+      onConfirm: async () => {
+        await adminLogout();
         navigate(ADMIN_PORTAL_PATH, { replace: true });
       },
     });
   };
 
   return {
-    handleSystemCostSave, handleSystemCostDelete, handleZoneSave, handleZoneVerify, handleGrantCredits, handleDeductCredits,
+    handleSystemCostSave, handleSystemCostDelete, handleZoneSave, handleZoneVerify, handleZoneDelete, handleZonesDelete, handleGrantCredits, handleDeductCredits,
     handlePackageSave, handlePackageDelete, handlePlayerSave, handlePlayersDelete, handleAdminSave, handleAdminsDelete, handleLogout,
   };
 }

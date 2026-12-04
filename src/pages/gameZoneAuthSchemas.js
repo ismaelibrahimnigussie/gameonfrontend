@@ -12,7 +12,9 @@ export const signInSchema = z.object({
 export const registerSchema = z.object({
   zone_name: z.string().min(3, 'Venue name identity must be at least 3 characters'),
   address: z.string().min(4, 'Physical allocation address profile parameters required'),
-  owner_name: z.string().min(3, 'Administrator signature name must be at least 3 characters'),
+  owner_name: z.string()
+    .min(3, 'Administrator signature name must be at least 3 characters')
+    .max(20, 'Name must be 20 characters or fewer'),
   owner_phone: z
     .string()
     .trim()

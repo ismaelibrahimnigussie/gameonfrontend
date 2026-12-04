@@ -52,6 +52,8 @@ export default {
 
   endZoneSession: (id, data) => client.patch(`/gamezone/plays/${id}/end`, data),
 
+  requestEndZoneSession: (id) => client.patch(`/gamezone/plays/${id}/request-end`),
+
   addZonePayment: (id, data) => client.post(`/gamezone/plays/${id}/payment`, data),
 
   payZonePlayerRounds: (id, data) => client.post(`/gamezone/plays/${id}/player-round-payment`, data),

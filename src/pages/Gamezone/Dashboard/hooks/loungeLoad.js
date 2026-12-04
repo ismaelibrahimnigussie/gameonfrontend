@@ -28,7 +28,7 @@ function flattenStations(gamesData, stationResults) {
 
 export async function fetchLoungeCore(zoneId) {
   const [zoneRes, gamesRes, creditRes, detailsRes, sessionsRes] = await Promise.all([
-    GameZoneAPI.getZoneById(zoneId),
+    GameZoneAPI.getMyProfile(),
     GameAPI.getGamesByZone(zoneId),
     CreditAPI.getZoneBalance(zoneId).catch(() => ({ balance: 0 })),
     GameDetailsAPI.getAll().catch(() => ({ data: [] })),

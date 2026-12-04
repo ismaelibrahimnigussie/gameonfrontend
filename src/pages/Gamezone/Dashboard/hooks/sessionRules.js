@@ -61,6 +61,7 @@ export function blankSessionDraft(overrides = {}) {
   return {
     detail_id: '',
     station_id: '',
+    player_material_ids: [],
     player_id: '',
     player_count: 2,
     player_nicknames: [],
@@ -120,6 +121,9 @@ export function createSessionPayload(draft, { playerCount, stationId, zoneId }) 
     payment_timing: draft.payment_timing || 'After Game',
     planned_rounds: Math.max(Number(draft.planned_rounds || 1), 1),
     payment_method: draft.payment_method,
+    player_material_ids: Array.from({ length: playerCount }, (_, index) => (
+      draft.player_material_ids?.[index] ? Number(draft.player_material_ids[index]) : null
+    )),
     payment_provider: draft.payment_provider,
     transaction_reference: draft.transaction_reference,
     sender_name: draft.sender_name,
@@ -183,6 +187,7 @@ export {
   paymentRequestBody,
   queueRoundPayment,
   reviewQueuedPayment,
+  unpaidPlayerRounds,
   unpaidRounds,
 } from './sessionPaymentRules';
 

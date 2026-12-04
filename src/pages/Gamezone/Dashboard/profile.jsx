@@ -8,7 +8,6 @@ import {
   Calendar,
   Award,
   ShieldCheck,
-  RefreshCw,
   Edit3,
   X,
 } from 'lucide-react';
@@ -30,11 +29,18 @@ export default function Profile({
   isVerified,
   creditBalance,
   onSaveProfile,
-  onRefresh,
-  isRefreshing,
+  canEditProfile = false,
 }) {
   const profile = useMemo(() => {
-    return zoneInfo?.data || zoneInfo || targetProfile || {};
+    const zone = zoneInfo?.data || zoneInfo || {};
+    const account = targetProfile || {};
+    return {
+      ...account,
+      ...zone,
+      name: zone.name || account.name || zone.owner_name || account.owner_name || '',
+      phone: zone.phone || account.phone || zone.owner_phone || account.owner_phone || '',
+      role: zone.role || account.role || 'owner',
+    };
   }, [zoneInfo, targetProfile]);
 
   const [draft, setDraft] = useState(null);
@@ -50,8 +56,8 @@ export default function Profile({
     ...emptyForm,
     zone_name: profile.zone_name || '',
     address: profile.address || '',
-    owner_name: profile.owner_name || '',
-    owner_phone: profile.owner_phone || '',
+    owner_name: profile.name || '',
+    owner_phone: profile.phone || '',
   };
 
   const handleChange = (field, value) => {
@@ -65,8 +71,8 @@ export default function Profile({
       ...emptyForm,
       zone_name: profile.zone_name || '',
       address: profile.address || '',
-      owner_name: profile.owner_name || '',
-      owner_phone: profile.owner_phone || '',
+      owner_name: profile.name || '',
+      owner_phone: profile.phone || '',
     });
     setIsEditing(true);
   };
@@ -140,7 +146,7 @@ export default function Profile({
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="truncate text-lg font-bold text-white">{profile.zone_name || 'Lounge Name'}</h2>
+                <h2 className="truncate text-lg font-bold text-white">{profile.name || 'Account'}</h2>
                 <span
                   className={`rounded-full border px-2.5 py-0.5 text-[9px] font-bold ${
                     isVerified
@@ -151,38 +157,38 @@ export default function Profile({
                   {isVerified ? 'Verified' : 'Pending'}
                 </span>
               </div>
-              <p className="mt-0.5 truncate text-xs text-slate-400">{profile.owner_name || 'Owner'}</p>
+              <p className="mt-0.5 truncate text-xs capitalize text-slate-400">
+                {profile.role || 'owner'} · {profile.zone_name || 'Gamezone'}
+              </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={isRefreshing}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-black/30 px-4 py-2 text-xs font-bold text-white transition hover:border-[#00F0FF]/40 disabled:opacity-60"
-          >
-            <RefreshCw size={14} className={isRefreshing ? 'animate-spin' : ''} />
-            Refresh
-          </button>
-
-          <button
+          {canEditProfile && <button
             type="button"
             onClick={isEditing ? cancelEdit : startEdit}
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#00F0FF]/20 bg-[#00F0FF]/10 px-4 py-2 text-xs font-bold text-[#00F0FF] transition hover:border-[#00F0FF]/40"
           >
             {isEditing ? <X size={14} /> : <Edit3 size={14} />}
             {isEditing ? 'Cancel Edit' : 'Edit Profile'}
-          </button>
+          </button>}
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <div className="rounded-xl border border-white/5 bg-black/30 p-3.5">
+        {canEditProfile && <div className="rounded-xl border border-white/5 bg-black/30 p-3.5">
           <div className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase text-slate-400">
             <Coins size={12} className="text-amber-400" /> Wallet
           </div>
           <p className="text-base font-bold text-amber-400">{creditBalance} Br</p>
-        </div>
+        </div>}
+        {canEditProfile && (
+          <div className="rounded-xl border border-white/5 bg-black/30 p-3.5">
+            <div className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase text-slate-400">
+              <Phone size={12} className="text-[#00F0FF]" /> Phone
+            </div>
+            <p className="truncate text-base font-bold text-white">{profile.phone || 'Not set'}</p>
+          </div>
+        )}
         <div className="rounded-xl border border-white/5 bg-black/30 p-3.5">
           <div className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase text-slate-400">
             <Award size={12} className="text-[#00F0FF]" /> Status
@@ -211,7 +217,7 @@ export default function Profile({
         <div className="rounded-2xl border border-white/5 bg-black/30 p-4">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Contact Details</h4>
-            <p className="text-[10px] text-slate-500">Press Edit Profile to make changes</p>
+            <p className="text-[10px] text-slate-500">{canEditProfile ? 'Press Edit Profile to make changes' : 'Your gamezone account profile'}</p>
           </div>
 
           <div className="space-y-2">
@@ -221,7 +227,7 @@ export default function Profile({
             </div>
             <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-xs text-slate-300">
               <Phone size={14} className="text-slate-500" />
-              <span>{profile.owner_phone || 'No phone set yet'}</span>
+              <span>{profile.phone || 'No phone set yet'}</span>
             </div>
             <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-xs text-slate-300">
               <Mail size={14} className="text-slate-500" />

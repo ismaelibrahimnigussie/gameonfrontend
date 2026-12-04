@@ -26,6 +26,7 @@ export function useAdminPortal() {
 
   const [activePage, setActivePage] = useState('overview');
   const [zones, setZones] = useState([]);
+  const [selectedZoneIds, setSelectedZoneIds] = useState([]);
   const [packages, setPackages] = useState([]);
   const [systemCosts, setSystemCosts] = useState([]);
   const [players, setPlayers] = useState([]);
@@ -246,12 +247,12 @@ export function useAdminPortal() {
   };
 
   const {
-    handleSystemCostSave, handleSystemCostDelete, handleZoneSave, handleZoneVerify, handleGrantCredits,
+    handleSystemCostSave, handleSystemCostDelete, handleZoneSave, handleZoneVerify, handleZoneDelete, handleZonesDelete, handleGrantCredits,
     handleDeductCredits, handlePackageSave, handlePackageDelete, handlePlayerSave, handlePlayersDelete,
     handleAdminSave, handleAdminsDelete, handleLogout,
   } = createAdminActions({
     setters: {
-      setActionLoading, setSystemCosts, setShowConfirm, setShowZoneEdit, setGrantForm, setShowGrantModal,
+      setActionLoading, setSystemCosts, setShowConfirm, setShowZoneEdit, setShowZoneDetails, setSelectedZoneId, setSelectedZoneIds, setGrantForm, setShowGrantModal,
       setPackageForm, setSelectedPackageForEdit, setShowPackageModal, setShowPlayerModal,
       setSelectedPlayerForEdit, setSelectedPlayerIds, setShowAdminModal, setSelectedAdminIds,
     },
@@ -267,7 +268,7 @@ export function useAdminPortal() {
     isAuthenticated, isAdminLoading, adminName, adminRole, isSuperAdmin, currentPage,
     activePage, setActivePage, loading, refreshing, actionLoading, error, setError, message, dismissToast,
     mobileMenuOpen, setMobileMenuOpen, loadDashboard, handleLogout,
-    zones, packages, systemCosts, players, users, stations, admins, zoneCredits, stats,
+    zones, selectedZoneIds, setSelectedZoneIds, packages, systemCosts, players, users, stations, admins, zoneCredits, stats,
     selectedZone, selectedZoneId, setSelectedZoneId, filteredZones, filteredPlayers, filteredAdmins,
     searchQuery, setSearchQuery, playerSearch, setPlayerSearch, playerTypeFilter, setPlayerTypeFilter,
     selectedPlayerIds, setSelectedPlayerIds, adminSearch, setAdminSearch, selectedAdminIds, setSelectedAdminIds,
@@ -277,7 +278,7 @@ export function useAdminPortal() {
     zoneForm, grantForm, packageForm, playerForm, adminForm,
     setZoneForm, setGrantForm, setPackageForm, setPlayerForm, setAdminForm,
     openZoneDetails, openZoneEdit, openGrantModal, openPackageModal, openPlayerModal, openAdminModal,
-    handleZoneSave, handleZoneVerify, handleGrantCredits, handleDeductCredits, handlePackageSave, handlePackageDelete,
+    handleZoneSave, handleZoneVerify, handleZoneDelete, handleZonesDelete, handleGrantCredits, handleDeductCredits, handlePackageSave, handlePackageDelete,
     handlePlayerSave, handlePlayersDelete, handleAdminSave, handleAdminsDelete, handleSystemCostSave, handleSystemCostDelete,
   };
 }

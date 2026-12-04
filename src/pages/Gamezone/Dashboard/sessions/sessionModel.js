@@ -116,10 +116,22 @@ export const getSessionRounds = (session) => {
   }));
 };
 
+export const getPrepaidRoundCount = (session) => {
+  const prepaidRounds = (Array.isArray(session?.session_payments) ? session.session_payments : [])
+    .filter((payment) => (
+      String(payment.payment_status || '').toLowerCase() === 'paid'
+      && String(payment.payment_timing || '').toLowerCase() === 'before game'
+    ))
+    .map((payment) => Number(payment.round_number))
+    .filter((roundNumber) => Number.isInteger(roundNumber) && roundNumber > 0);
+  return prepaidRounds.length ? Math.max(...prepaidRounds) : 0;
+};
+
 export const STATUS_CONFIG = {
   playing: { label: 'Live', color: 'text-[#00F0FF]', bg: 'bg-[#00F0FF]/10', border: 'border-[#00F0FF]/20', dot: 'bg-[#00F0FF]' },
   waiting: { label: 'Waiting', color: 'text-slate-200', bg: 'bg-white/5', border: 'border-white/15', dot: 'bg-slate-300' },
   paused: { label: 'Paused', color: 'text-amber-400', bg: 'bg-amber-500/10', border: 'border-amber-500/20', dot: 'bg-amber-400' },
+  awaiting_payment: { label: 'Awaiting payment', color: 'text-amber-300', bg: 'bg-amber-500/10', border: 'border-amber-500/20', dot: 'bg-amber-300' },
   finished: { label: 'Done', color: 'text-slate-500', bg: 'bg-slate-500/10', border: 'border-slate-500/20', dot: 'bg-slate-500' },
   cancelled: { label: 'Cancelled', color: 'text-rose-400', bg: 'bg-rose-500/10', border: 'border-rose-500/20', dot: 'bg-rose-400' },
 };

@@ -1,4 +1,4 @@
-import { FileText, Pencil, Printer, Trash2, X, Zap } from 'lucide-react';
+import { Boxes, FileText, Pencil, Printer, Trash2, X, Zap, UserRoundPlus } from 'lucide-react';
 import QRCode from 'react-qr-code';
 
 const statusStyles = {
@@ -33,6 +33,9 @@ export function StationCard({
   onManageRule,
   onEditStation,
   onDeleteStation,
+  onManageMaterials,
+  gamerMode = false,
+  onAssignPlayer,
 }) {
   const isActive = ['active', 'available'].includes(status);
   const isOccupied = status === 'occupied';
@@ -48,7 +51,7 @@ export function StationCard({
   return (
                 <div
                   key={station.id}
-                  onClick={() => onEditStation?.(station)}
+                  onClick={() => !gamerMode && onEditStation?.(station)}
                   className="group relative overflow-hidden rounded-2xl border border-white/10 bg-black/40 p-4 transition-all hover:border-[#00F0FF]/30 hover:shadow-lg hover:shadow-[#00F0FF]/5"
                 >
                   <div className={`absolute inset-y-0 left-0 w-1 bg-gradient-to-b ${visualStyle.rail}`} />
@@ -88,7 +91,31 @@ export function StationCard({
                         >
                         <Zap size={14} /> {isPaused ? 'Paused' : isOccupied ? 'Occupied' : 'Quick Play'}
                       </button>
-                      <div className="flex gap-2">
+                      {gamerMode ? (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onAssignPlayer?.(station);
+                          }}
+                          disabled={!isActive}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/20 bg-cyan-400/10 px-3 py-2 text-[11px] font-bold text-cyan-200 transition-all active:scale-95"
+                          title="Assign a player to this station"
+                        >
+                          <UserRoundPlus size={14} /> Assign player
+                        </button>
+                      ) : <div className="flex flex-col gap-2">
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onManageMaterials?.(station);
+                          }}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-cyan-400/20 bg-cyan-400/10 px-3 py-2 text-[11px] font-bold text-cyan-200 transition-all hover:bg-cyan-400/15"
+                          title="View and manage station materials"
+                        >
+                          <Boxes size={14} /> Materials
+                        </button>
+                        <div className="flex gap-2">
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
@@ -122,7 +149,8 @@ export function StationCard({
                         >
                           <Trash2 size={14} />
                         </button>
-                      </div>
+                        </div>
+                      </div>}
                     </div>
                   </div>
                 </div>

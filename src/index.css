@@ -2,10 +2,10 @@
 
 @theme {
   /* Registering your custom GAMEON logo color variables directly into Tailwind v4 */
-  --color-main: #05070f;
-  --color-surface: #0a0e1a;
-  --color-cyan-brand: #06b6d4;
-  --color-purple-brand: #9333ea;
+  --color-main: #0b0b0d;
+  --color-surface: #141416;
+  --color-cyan-brand: #a78bfa;
+  --color-purple-brand: #8b5cf6;
   
   --text-primary: #f8fafc;
   --text-secondary: #94a3b8;
@@ -15,7 +15,7 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --focus-ring: 0 0 0 3px rgb(6 182 212 / 0.2);
+  --focus-ring: 0 0 0 3px rgb(167 139 250 / 0.25);
 }
 
 /* Custom baseline element styles */
@@ -48,8 +48,8 @@ select:focus-visible {
 }
 
 ::selection {
-  color: #ecfeff;
-  background: rgb(6 182 212 / 0.35);
+  color: #f5f3ff;
+  background: rgb(139 92 246 / 0.35);
 }
 
 /* Custom Webkit Scrollbar */
@@ -86,4 +86,97 @@ select:focus-visible {
 
 .animate-fadeIn {
   animation: fadeIn 0.2s ease-out forwards;
+}
+
+.gamezone-dashboard {
+  background-color: #0b0b0d;
+  background-image:
+    radial-gradient(ellipse at 82% -18%, rgb(139 92 246 / 0.055), transparent 36rem),
+    radial-gradient(ellipse at 5% 48%, rgb(255 255 255 / 0.012), transparent 30rem);
+}
+
+.gamezone-dashboard [class*="bg-black/40"],
+.gamezone-dashboard [class*="bg-black/30"],
+.gamezone-dashboard [class*="bg-black/20"],
+.gamezone-dashboard [class*="bg-white/5"],
+.gamezone-dashboard [class*="bg-white/[0.02]"],
+.gamezone-dashboard [class*="bg-white/[0.03]"] {
+  background-color: #151518;
+}
+
+.gamezone-dashboard [class*="border-white/5"],
+.gamezone-dashboard [class*="border-white/10"] {
+  border-color: rgb(255 255 255 / 0.075);
+}
+
+.gamezone-dashboard [class*="bg-[#0b1c35]"],
+.gamezone-dashboard [class*="bg-[#0b2040]"],
+.gamezone-dashboard [class*="bg-[#0d2040]"] {
+  background-color: #151518;
+}
+
+.gamezone-dashboard [class*="border-blue-"],
+.gamezone-dashboard [class*="border-cyan-"] {
+  border-color: rgb(255 255 255 / 0.08);
+}
+
+.gamezone-dashboard [class*="text-[#00F0FF]"],
+.gamezone-dashboard [class*="text-cyan-300"],
+.gamezone-dashboard [class*="text-cyan-200"],
+.gamezone-dashboard [class*="text-blue-300"] {
+  color: #c4b5fd;
+}
+
+.gamezone-dashboard [class*="rounded-2xl"][class*="border"][class*="bg-"] {
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.12);
+}
+
+.gamezone-dashboard input:not([type="checkbox"]),
+.gamezone-dashboard textarea,
+.gamezone-dashboard select {
+  color-scheme: dark;
+  accent-color: #a78bfa;
+}
+
+.gamezone-dashboard input::placeholder,
+.gamezone-dashboard textarea::placeholder {
+  color: #73737f;
+}
+
+.gamezone-dashboard button:disabled {
+  cursor: not-allowed;
+}
+
+.gamezone-dashboard button:not(:disabled):active {
+  filter: brightness(0.96);
+}
+
+.gamezone-dashboard [role="button"]:focus-visible,
+.gamezone-dashboard button:focus-visible,
+.gamezone-dashboard a:focus-visible,
+.gamezone-dashboard input:focus-visible,
+.gamezone-dashboard textarea:focus-visible,
+.gamezone-dashboard select:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.gamezone-dashboard ::-webkit-scrollbar-track {
+  background: #0b0b0d;
+}
+
+.gamezone-dashboard ::-webkit-scrollbar-thumb {
+  background: #33333a;
+}
+
+.gamezone-dashboard ::-webkit-scrollbar-thumb:hover {
+  background: #55515f;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .gamezone-dashboard button:not(:disabled) {
+    transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+    transition-duration: 160ms;
+    transition-timing-function: ease-out;
+  }
 }

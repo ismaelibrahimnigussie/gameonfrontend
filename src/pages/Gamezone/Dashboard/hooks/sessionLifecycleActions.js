@@ -35,10 +35,13 @@ export function createSessionLifecycleActions(kit) {
     { rethrow: true }
   );
 
-  const handleContinueSession = async (sessionId, roundResults = []) => {
+  const handleContinueSession = async (sessionId, roundResults = [], options = {}) => {
     if (!requireVerified()) return;
     await applyZoneSession(
-      () => SessionAPI.continueZoneSession(sessionId, { round_results: roundResults }),
+      () => SessionAPI.continueZoneSession(sessionId, {
+        round_results: roundResults,
+        allow_early_flexible_advance: options.allowEarlyFlexibleAdvance === true,
+      }),
       { successMessage: 'Round advanced', errorMessage: 'Failed to advance round', rethrow: true }
     );
   };

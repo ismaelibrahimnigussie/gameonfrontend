@@ -19,7 +19,7 @@ export default function ProfileForm({
       <div className="rounded-2xl border border-white/5 bg-black/30 p-4">
         <div className="mb-4 flex items-center justify-between gap-3">
           <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Profile Details</h4>
-          <p className="text-[10px] text-slate-500">Update your lounge information here</p>
+          <p className="text-[10px] text-slate-500">Update your account and gamezone information here</p>
         </div>
 
         {error && (
@@ -47,13 +47,13 @@ export default function ProfileForm({
           </label>
 
           <label className="space-y-2">
-            <span className="text-[10px] uppercase tracking-widest text-slate-500">Owner Name</span>
+            <span className="text-[10px] uppercase tracking-widest text-slate-500">Your Name</span>
             <input
               type="text"
               value={form.owner_name}
               onChange={(e) => onChange('owner_name', e.target.value)}
               className="w-full rounded-xl border border-white/10 bg-black/40 px-3.5 py-3 text-xs text-white outline-none transition focus:border-[#00F0FF]/50"
-              placeholder="Owner name"
+              placeholder="Your name"
             />
           </label>
 
@@ -69,7 +69,7 @@ export default function ProfileForm({
           </label>
 
           <label className="space-y-2 sm:col-span-2">
-            <span className="text-[10px] uppercase tracking-widest text-slate-500">Owner Phone</span>
+            <span className="text-[10px] uppercase tracking-widest text-slate-500">Your Phone</span>
             <input
               type="text"
               value={form.owner_phone}
